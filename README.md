@@ -21,6 +21,12 @@ docker compose up --build
 - Client: http://localhost:5173
 - Server: http://localhost:5000/api/health
 - MongoDB: localhost:27017 (data persisted in the `mongo-data` volume)
+- Jenkins: http://localhost:8080 (data persisted in the `jenkins-data` volume)
+
+### First-time Jenkins setup
+
+1. Get the initial admin password: `docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`
+2. Open http://localhost:8080, paste the password, install the suggested plugins, and create your admin user.
 
 Source is bind-mounted into both containers, so edits on the host are picked up by Vite/nodemon without rebuilding. Run `docker compose down` to stop, or `docker compose down -v` to also wipe the Mongo volume.
 
