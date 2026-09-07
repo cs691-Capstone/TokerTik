@@ -9,7 +9,22 @@ Privacy-conscious, community-ranked social feed. MERN stack (MongoDB, Express, R
 - `client/` — React app (Vite)
 - `server/` — Express API + MongoDB (Mongoose)
 
-## Getting started
+## Getting started (Docker)
+
+The fastest way to run the whole stack (MongoDB + server + client) locally:
+
+```
+cp .env.example .env   # optional, sets JWT_SECRET; a dev default is used otherwise
+docker compose up --build
+```
+
+- Client: http://localhost:5173
+- Server: http://localhost:5000/api/health
+- MongoDB: localhost:27017 (data persisted in the `mongo-data` volume)
+
+Source is bind-mounted into both containers, so edits on the host are picked up by Vite/nodemon without rebuilding. Run `docker compose down` to stop, or `docker compose down -v` to also wipe the Mongo volume.
+
+## Getting started (without Docker)
 
 ### Server
 
