@@ -1,122 +1,213 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from "react";
+import { api, getToken, getStoredUser, setSession, clearSession } from "./api.js";
+import IconSprite from "./components/IconSprite.jsx";
+import TopBar from "./components/TopBar.jsx";
+import Intro from "./components/Intro.jsx";
+import Feed from "./components/Feed.jsx";
+import Sidebar from "./components/Sidebar.jsx";
+import Footer from "./components/Footer.jsx";
+import Modal from "./components/Modal.jsx";
+import Toast from "./components/Toast.jsx";
+import AuthModalContent from "./components/AuthModalContent.jsx";
+import ShareModalContent from "./components/ShareModalContent.jsx";
+import DetailModalContent from "./components/DetailModalContent.jsx";
+import ReportModalContent from "./components/ReportModalContent.jsx";
+import InfoModalContent from "./components/InfoModalContent.jsx";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [user, setUser] = useState(getStoredUser);
+  const [sort, setSort] = useState("trending");
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [posts, setPosts] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [modal, setModal] = useState(null);
+  const [toastMessage, setToastMessage] = useState("");
+  const requestId = useRef(0);
+  const toastTimer = useRef(null);
+
+  function showToast(message) {
+    setToastMessage(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMessage(""), 3500);
+  }
+
+  function closeModal() {
+    if (modal?.type === "detail" && location.hash.startsWith("#post-")) {
+      history.replaceState(null, "", location.pathname);
+    }
+    setModal(null);
+  }
+
+  async function load(append = false, overrideSort) {
+    const activeSort = overrideSort || sort;
+    const offset = append ? posts.length : 0;
+    const id = ++requestId.current;
+    try {
+      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}`);
+      if (id !== requestId.current) return;
+      setPosts((prev) => (append ? [...prev, ...data.posts] : data.posts));
+      setHasMore(data.hasMore);
+      setTotal(data.total);
+      setError("");
+    } catch (err) {
+      if (id === requestId.current) setError(err.message);
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (getToken()) {
+      api
+        .get("/auth/me")
+        .then(({ user }) => setUser(user))
+        .catch(() => {
+          clearSession();
+          setUser(null);
+        });
+    }
+    if (/^#post-[a-f\d]{24}$/i.test(location.hash)) {
+      setModal({ type: "detail", id: location.hash.slice(6) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 180);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    load(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort, debouncedQuery]);
+
+  function openAuth(mode) {
+    setModal({ type: "auth", mode });
+  }
+
+  async function handleAuthSubmit(mode, formData) {
+    const path = mode === "signup" ? "/auth/register" : "/auth/login";
+    const data = await api.post(path, formData);
+    setSession(data.token, data.user);
+    setUser(data.user);
+    closeModal();
+    load(false);
+    showToast(mode === "signup" ? "Welcome to tokertik. Your account is ready." : "You're logged in.");
+  }
+
+  function handleLogout() {
+    clearSession();
+    setUser(null);
+    load(false);
+    showToast("You're logged out.");
+  }
+
+  async function handleShareSubmit(formData) {
+    await api.post("/posts", formData);
+    closeModal();
+    setQuery("");
+    setDebouncedQuery("");
+    setSort("latest");
+    await load(false, "latest");
+    showToast("Your post is live.");
+  }
+
+  async function handleVote(postId, value) {
+    if (!user) return openAuth("login");
+    try {
+      const { post } = await api.post(`/posts/${postId}/vote`, { value });
+      setPosts((prev) => prev.map((p) => (p._id === postId ? { ...p, ...post } : p)));
+      showToast(post.myVote ? "Vote saved." : "Vote removed.");
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  function handleReport(postId) {
+    if (!user) return openAuth("login");
+    setModal({ type: "report", id: postId });
+  }
+
+  async function handleReportSubmit(reason) {
+    await api.post("/reports", { targetType: "Post", targetId: modal.id, reason });
+    closeModal();
+    showToast("Report saved for review.");
+  }
+
+  async function handleCopyLink(postId) {
+    const link = `${location.origin}${location.pathname}#post-${postId}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Post link copied.");
+    } catch {
+      showToast(`Copy this link: ${link}`);
+    }
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <IconSprite />
+      <TopBar
+        user={user}
+        query={query}
+        onQueryChange={setQuery}
+        onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
+        onAuth={openAuth}
+        onLogout={handleLogout}
+        onInfo={(topic) => setModal({ type: "info", topic })}
+      />
+      <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />
+      <main className="layout">
+        <Feed
+          sort={sort}
+          onChangeSort={setSort}
+          query={debouncedQuery}
+          total={total}
+          posts={posts}
+          hasMore={hasMore}
+          loading={loading}
+          error={error}
+          onRetry={() => load(false)}
+          onClearSearch={() => {
+            setQuery("");
+            setDebouncedQuery("");
+          }}
+          onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
+          onOpenDetail={(id) => setModal({ type: "detail", id })}
+          onVote={handleVote}
+          onReport={handleReport}
+          onCopyLink={handleCopyLink}
+          onLoadMore={() => load(true)}
+        />
+        <Sidebar onInfo={(topic) => setModal({ type: "info", topic })} />
+      </main>
+      <Footer onInfo={(topic) => setModal({ type: "info", topic })} />
 
-      <div className="ticks"></div>
+      <Modal open={modal !== null} onClose={closeModal}>
+        {modal?.type === "auth" && (
+          <AuthModalContent mode={modal.mode} onSubmit={handleAuthSubmit} onSwitch={openAuth} />
+        )}
+        {modal?.type === "share" && <ShareModalContent onSubmit={handleShareSubmit} />}
+        {modal?.type === "detail" && (
+          <DetailModalContent
+            postId={modal.id}
+            user={user}
+            onRequireLogin={() => openAuth("login")}
+            onCommentPosted={() => load(false)}
+          />
+        )}
+        {modal?.type === "report" && <ReportModalContent onSubmit={handleReportSubmit} />}
+        {modal?.type === "info" && <InfoModalContent topic={modal.topic} />}
+      </Modal>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <Toast message={toastMessage} />
     </>
-  )
+  );
 }
 
-export default App
+export default App;

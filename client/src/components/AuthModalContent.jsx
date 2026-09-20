@@ -1,0 +1,75 @@
+import { useState } from "react";
+
+export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
+  const signup = mode === "signup";
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setSubmitting(true);
+    setError("");
+    try {
+      await onSubmit(mode, Object.fromEntries(new FormData(form)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <h2 id="modal-title">{signup ? "Join the conversation" : "Welcome back"}</h2>
+      <p>{signup ? "One community. The same feed for everyone." : "Log in to vote, comment, and share a post."}</p>
+      <form onSubmit={handleSubmit}>
+        {signup && (
+          <>
+            <label htmlFor="username">Username</label>
+            <input
+              id="username"
+              name="username"
+              required
+              minLength={3}
+              maxLength={24}
+              pattern="[a-zA-Z0-9_]+"
+              autoComplete="username"
+              placeholder="Choose a username"
+            />
+          </>
+        )}
+        <label htmlFor="email">Email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          autoComplete={signup ? "email" : "username"}
+          placeholder="you@example.com"
+        />
+        <label htmlFor="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          minLength={8}
+          maxLength={128}
+          autoComplete={signup ? "new-password" : "current-password"}
+          placeholder="At least 8 characters"
+        />
+        <div className="form-error" role="alert">{error}</div>
+        <button className="button green submit" disabled={submitting}>
+          {signup ? "Create account" : "Log in"}
+        </button>
+      </form>
+      <p className="fine">
+        {signup ? "Already a member?" : "New here?"}{" "}
+        <button className="switch-auth" onClick={() => onSwitch(signup ? "login" : "signup")}>
+          {signup ? "Log in" : "Create an account"}
+        </button>
+      </p>
+    </>
+  );
+}
