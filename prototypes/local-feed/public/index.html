@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="One community feed, ranked by votes and time. No personalized recommendations."><title>tokertik — One feed, the same for everyone.</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><script type="module" src="/app.js"></script></head>
+<body>
+<svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+<symbol id="i-trending" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-10M15 5h6v6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></symbol>
+<symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8 12-3 9 5-2 2 3 2-3 5 2-3-9"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="m3 3 18 18M10 5c5-1 10 7 10 7l-3 3M6 7l-4 5s5 8 12 6M10 10a3 3 0 0 0 4 4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M9 4h12v10h-5l-4 4v-4H9zM5 9H2v12l5-4h4"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6M8 10l-3 3a4 4 0 0 0 6 6l3-3M10 8l3-3a4 4 0 0 1 6 6l-3 3"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 14 0v10c-5 4-9-5-14 0"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4L8 20H4zM13 7l4 4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<header class="topbar"><div class="nav-wrap"><a class="brand" href="/" aria-label="Tokertik home"><span class="brand-mark"></span>tokertik</a><nav aria-label="Main navigation"><a class="nav-active" href="/">Feed</a><button data-info="ranking">Ranking</button><button data-info="about">About</button></nav><form class="search" role="search"><svg><use href="#i-search"/></svg><input id="search" type="search" aria-label="Search posts" placeholder="Search posts" autocomplete="off"></form><button class="button share" data-action="share"><svg><use href="#i-edit"/></svg>Share a post</button><div id="account" class="account"><button class="button" data-auth="login">Log in</button><button class="button gold" data-auth="signup">Sign up</button></div></div></header>
+<section class="intro"><div class="intro-inner"><div><h1>One feed, the same for everyone.</h1><p>Posts are ranked by community votes and time. Nothing about you is used.</p></div><button class="button green" id="intro-cta" data-auth="signup">Create an account</button></div></section>
+<main class="layout"><section class="feed" aria-label="Community feed"><div class="feed-toolbar"><div class="tabs" role="tablist" aria-label="Sort posts"><button role="tab" aria-selected="true" class="active" data-sort="trending"><svg><use href="#i-trending"/></svg>Trending</button><button role="tab" aria-selected="false" data-sort="latest"><svg><use href="#i-clock"/></svg>Latest</button><button role="tab" aria-selected="false" data-sort="week"><svg><use href="#i-award"/></svg>Top this week</button></div><span class="nonpersonal"><svg><use href="#i-eye"/></svg>Not personalized</span></div><div id="search-status" aria-live="polite"></div><div id="posts" aria-live="polite"><div class="loading">Loading the community feed…</div></div><div class="more-wrap"><button class="button more" id="more" hidden>Show more posts</button></div></section>
+<aside><section class="card"><h2>Why posts are in this order</h2><ul class="reasons"><li><svg><use href="#i-check"/></svg>Votes from the community</li><li><svg><use href="#i-check"/></svg>How recently it was posted</li></ul><h3>Never used</h3><ul class="never"><li><svg><use href="#i-no"/></svg><s>Your location</s></li><li><svg><use href="#i-no"/></svg><s>Your browsing history</s></li><li><svg><use href="#i-no"/></svg><s>Ad or interest profiles</s></li></ul><button class="formula" data-info="ranking"><span>ƒₓ</span>See the full formula</button></section><section class="card rules"><h2>Community rules</h2><ol><li>Be civil</li><li>No spam or self-promotion</li><li>Link to original sources</li><li>Report, don’t retaliate</li></ol></section></aside></main>
+<footer><div class="footer-inner"><a class="brand" href="/"><span class="brand-mark"></span>tokertik</a><nav aria-label="Footer"><button data-info="privacy">Privacy</button><button data-info="terms">Terms</button><button data-info="moderation">Moderation log</button><button data-info="help">Help</button></nav></div></footer>
+<dialog id="modal" aria-labelledby="modal-title"><button class="close" aria-label="Close dialog"><svg><use href="#i-close"/></svg></button><div id="modal-content"></div></dialog><div id="toast" role="status"></div>
+</body></html>
