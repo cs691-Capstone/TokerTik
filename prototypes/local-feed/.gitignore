@@ -1,0 +1,12 @@
+node_modules/
+runtime/
+.local/
+*.log
+*.pid
+.env
+.env.*
+!.env.example
+~$*
+*.zip
+.DS_Store
+Thumbs.db
