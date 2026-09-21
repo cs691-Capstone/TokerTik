@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { listPosts, getPost, createPost, votePost } from "../controllers/postController.js";
 import { listCommentsForPost, createComment } from "../controllers/commentController.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-router.get("/", listPosts);
-router.get("/:id", getPost);
+router.get("/", optionalAuth, listPosts);
+router.get("/:id", optionalAuth, getPost);
 router.post("/", requireAuth, createPost);
 router.post("/:id/vote", requireAuth, votePost);
 

@@ -25,6 +25,10 @@ export async function register(req, res) {
   res.status(201).json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role } });
 }
 
+export async function me(req, res) {
+  res.json({ user: req.user });
+}
+
 export async function login(req, res) {
   const { email, password } = req.body;
   const user = await User.findOne({ email });
