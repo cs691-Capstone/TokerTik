@@ -172,3 +172,12 @@ dialog .submit{margin-top:20px;width:100%}
 .status-paused{background:#f0e6d0;color:#795127}
 @media(max-width:950px){.admin-grid{grid-template-columns:1fr}.sponsored-post{grid-template-columns:27px minmax(0,1fr) auto}}
 @media(max-width:740px){.sponsored-post{grid-template-columns:24px minmax(0,1fr)}.sponsored-post .ad-image{display:none}.ad-icon{width:28px;height:28px}.admin-head{flex-direction:column}}
+
+/* Image uploads */
+.post-image-link{display:block;margin-top:10px;padding:0;border:0;background:none;max-width:100%}
+.post-image{display:block;max-width:100%;max-height:260px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.detail-image{display:block;max-width:100%;max-height:60vh;object-fit:contain;border-radius:10px;margin:12px 0}
+.image-preview{display:flex;align-items:center;gap:14px;margin-top:10px}
+.image-preview img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+dialog input[type=file],.admin-editor input[type=file]{padding:8px;background:#fff}
+.admin-editor input[type=file]{margin-top:8px}
