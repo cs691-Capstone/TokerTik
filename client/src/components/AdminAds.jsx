@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
 import AdCard from "./AdCard.jsx";
 import SponsoredPost from "./SponsoredPost.jsx";
 
@@ -36,6 +36,7 @@ export default function AdminAds({ onToast }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   async function load() {
     try {
@@ -66,6 +67,22 @@ export default function AdminAds({ onToast }) {
 
   function setField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
+  }
+
+  async function handleImageFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setFormError("");
+    setUploading(true);
+    try {
+      checkImageFile(file);
+      setField("imageUrl", await uploadImage(file));
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   }
 
   async function handleSave(e) {
@@ -147,7 +164,18 @@ export default function AdminAds({ onToast }) {
                 <textarea id="ad-body" value={form.body} maxLength={240} onChange={(e) => setField("body", e.target.value)} />
                 {input("ctaText", "Button text", { maxLength: 30 })}
                 {input("ctaUrl", "Button link", { type: "url", required: true, placeholder: "https://" })}
-                {input("imageUrl", "Image URL (optional)", { type: "url", placeholder: "https://" })}
+                {input("imageUrl", "Image (optional): paste a URL or upload", { placeholder: "https://… or upload below" })}
+                <input
+                  type="file"
+                  accept={IMAGE_TYPES}
+                  aria-label="Upload an ad image"
+                  disabled={uploading}
+                  onChange={handleImageFile}
+                />
+                {uploading && <div className="fine">Uploading…</div>}
+                {form.imageUrl && (
+                  <button type="button" className="button" onClick={() => setField("imageUrl", "")}>Remove image</button>
+                )}
               </div>
               <div>
                 {select("placement", "Placement", ["sidebar", "feed"])}
@@ -167,7 +195,7 @@ export default function AdminAds({ onToast }) {
             </div>
             <div className="form-error" role="alert">{formError}</div>
             <div className="admin-actions">
-              <button className="button green" disabled={saving}>Save ad</button>
+              <button className="button green" disabled={saving || uploading}>Save ad</button>
               <button type="button" className="button" onClick={() => setEditingId(null)}>Cancel</button>
             </div>
           </form>

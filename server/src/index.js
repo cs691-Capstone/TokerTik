@@ -6,6 +6,8 @@ import authRoutes from "./routes/authRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
 import adRoutes from "./routes/adRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
+import { UPLOAD_DIR } from "./controllers/uploadController.js";
 
 const app = express();
 
@@ -17,6 +19,14 @@ app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/ads", adRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use(
+  "/uploads",
+  express.static(UPLOAD_DIR, {
+    index: false,
+    setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
+  })
+);
 
 app.use((err, req, res, next) => {
   console.error(err);

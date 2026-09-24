@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Ad, { AD_THEMES, AD_PLACEMENTS, AD_STATUSES } from "../models/Ad.js";
+import { isUploadedImagePath } from "../uploadPath.js";
 
 const TEXT_LIMITS = { headline: 90, body: 240, ctaText: 30, sponsor: 60 };
 
@@ -40,7 +41,11 @@ function cleanAdInput(input, { partial }) {
     out[key] = text;
   }
   if (has("ctaUrl") || !partial) out.ctaUrl = httpUrl(input.ctaUrl, "ctaUrl", { required: true });
-  if (has("imageUrl")) out.imageUrl = httpUrl(input.imageUrl, "imageUrl", { required: false });
+  if (has("imageUrl")) {
+    out.imageUrl = isUploadedImagePath(input.imageUrl)
+      ? input.imageUrl
+      : httpUrl(input.imageUrl, "imageUrl", { required: false });
+  }
   if (has("theme")) out.theme = oneOf(input.theme, AD_THEMES, "theme");
   if (has("placement") || !partial) out.placement = oneOf(input.placement, AD_PLACEMENTS, "placement");
   if (has("status")) out.status = oneOf(input.status, AD_STATUSES, "status");

@@ -20,6 +20,7 @@ services:
     volumes:
       - ./server:/app
       - /app/node_modules
+      - uploads-data:/app/uploads
     depends_on:
       - mongo
 
@@ -47,4 +48,5 @@ services:
 
 volumes:
   mongo-data:
+  uploads-data:
   jenkins-data:

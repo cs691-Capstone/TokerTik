@@ -1,6 +1,7 @@
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
+import { isUploadedImagePath } from "../uploadPath.js";
 
 const PAGE_SIZE = 5;
 
@@ -79,7 +80,7 @@ export async function getPost(req, res) {
 }
 
 export async function createPost(req, res) {
-  const { title, url, body } = req.body;
+  const { title, url, body, imageUrl } = req.body;
 
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
@@ -100,12 +101,17 @@ export async function createPost(req, res) {
     }
   }
 
+  if (imageUrl && !isUploadedImagePath(imageUrl)) {
+    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  }
+
   const post = await Post.create({
     author: req.user.id,
     title: title.trim(),
     type: link ? "link" : "text",
     body: text,
     url: link,
+    imageUrl: imageUrl || "",
     topic: "general",
   });
   await post.populate("author", "username");

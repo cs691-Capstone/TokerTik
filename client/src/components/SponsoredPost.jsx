@@ -1,4 +1,5 @@
 import Icon from "./Icon.jsx";
+import { assetUrl } from "../api.js";
 import { trackAdClick } from "../adTracking.js";
 
 export default function SponsoredPost({ ad, preview = false }) {
@@ -26,7 +27,7 @@ export default function SponsoredPost({ ad, preview = false }) {
           <span className="fine">Shown to everyone, not picked for you</span>
         </div>
       </div>
-      {ad.imageUrl && <img className="ad-image" src={ad.imageUrl} alt="" loading="lazy" />}
+      {ad.imageUrl && <img className="ad-image" src={assetUrl(ad.imageUrl)} alt="" loading="lazy" />}
     </article>
   );
 }

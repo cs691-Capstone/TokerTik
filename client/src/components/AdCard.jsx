@@ -1,3 +1,4 @@
+import { assetUrl } from "../api.js";
 import { trackAdClick } from "../adTracking.js";
 import Icon from "./Icon.jsx";
 
@@ -7,7 +8,7 @@ export default function AdCard({ ad, preview = false }) {
       <span className="ad-label">Sponsored</span>
       <h3>{ad.headline}</h3>
       {ad.body && <p>{ad.body}</p>}
-      {ad.imageUrl && <img className="ad-image" src={ad.imageUrl} alt="" loading="lazy" />}
+      {ad.imageUrl && <img className="ad-image" src={assetUrl(ad.imageUrl)} alt="" loading="lazy" />}
       <div className="ad-footer">
         <a
           className="button gold"

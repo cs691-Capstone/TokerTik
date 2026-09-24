@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, assetUrl } from "../api.js";
 import { ago } from "../format.js";
 
 export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted }) {
@@ -60,6 +60,7 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
         by {post.author?.username} · {ago(post.createdAt)}
       </p>
       {post.body && <p className="detail-body">{post.body}</p>}
+      {post.imageUrl && <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />}
       {post.url && (
         <p>
           <a className="external" href={post.url} target="_blank" rel="noopener noreferrer">
