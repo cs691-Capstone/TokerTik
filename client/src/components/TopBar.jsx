@@ -1,6 +1,6 @@
 import Icon from "./Icon.jsx";
 
-export default function TopBar({ user, query, onQueryChange, onShare, onAuth, onLogout, onInfo }) {
+export default function TopBar({ user, view, onView, query, onQueryChange, onShare, onAuth, onLogout, onInfo }) {
   return (
     <header className="topbar">
       <div className="nav-wrap">
@@ -9,9 +9,12 @@ export default function TopBar({ user, query, onQueryChange, onShare, onAuth, on
           tokertik
         </a>
         <nav aria-label="Main navigation">
-          <a className="nav-active" href="/">Feed</a>
+          <button className={view === "feed" ? "nav-active" : ""} onClick={() => onView("feed")}>Feed</button>
           <button onClick={() => onInfo("ranking")}>Ranking</button>
           <button onClick={() => onInfo("about")}>About</button>
+          {user?.role === "admin" && (
+            <button className={view === "ads" ? "nav-active" : ""} onClick={() => onView("ads")}>Manage ads</button>
+          )}
         </nav>
         <form className="search" role="search" onSubmit={(e) => e.preventDefault()}>
           <Icon name="search" />

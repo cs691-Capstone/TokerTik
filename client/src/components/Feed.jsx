@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import Icon from "./Icon.jsx";
 import PostItem from "./PostItem.jsx";
+import SponsoredPost from "./SponsoredPost.jsx";
 
 const TABS = [
   { value: "trending", label: "Trending", icon: "trending" },
@@ -13,6 +15,7 @@ export default function Feed({
   query,
   total,
   posts,
+  feedAd,
   hasMore,
   loading,
   error,
@@ -76,15 +79,17 @@ export default function Feed({
           </div>
         ) : posts.length ? (
           posts.map((post, i) => (
-            <PostItem
-              key={post._id}
-              post={post}
-              index={i}
-              onOpenDetail={onOpenDetail}
-              onVote={onVote}
-              onReport={onReport}
-              onCopyLink={onCopyLink}
-            />
+            <Fragment key={post._id}>
+              <PostItem
+                post={post}
+                index={i}
+                onOpenDetail={onOpenDetail}
+                onVote={onVote}
+                onReport={onReport}
+                onCopyLink={onCopyLink}
+              />
+              {feedAd && i === Math.min(2, posts.length - 1) && <SponsoredPost ad={feedAd} />}
+            </Fragment>
           ))
         ) : (
           <div className="empty">
