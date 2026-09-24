@@ -37,6 +37,15 @@ const INFO = {
       </>
     ),
   },
+  advertise: {
+    title: "Advertise on Tokertik",
+    body: (
+      <>
+        <p>Every ad is shown to everyone who visits, in the same placements, and is always labeled "Sponsored". Ads are never targeted using your location, browsing history, or interest profiles.</p>
+        <p>Ads are placed and managed by the Tokertik advertising team. To run a campaign, contact them through your course team.</p>
+      </>
+    ),
+  },
   moderation: {
     title: "Moderation log",
     body: (

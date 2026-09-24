@@ -13,6 +13,7 @@ import ShareModalContent from "./components/ShareModalContent.jsx";
 import DetailModalContent from "./components/DetailModalContent.jsx";
 import ReportModalContent from "./components/ReportModalContent.jsx";
 import InfoModalContent from "./components/InfoModalContent.jsx";
+import AdminAds from "./components/AdminAds.jsx";
 
 function App() {
   const [user, setUser] = useState(getStoredUser);
@@ -25,6 +26,8 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(null);
+  const [view, setView] = useState("feed");
+  const [ads, setAds] = useState([]);
   const [toastMessage, setToastMessage] = useState("");
   const requestId = useRef(0);
   const toastTimer = useRef(null);
@@ -86,6 +89,18 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sort, debouncedQuery]);
 
+  useEffect(() => {
+    if (view !== "feed") return;
+    api
+      .get("/ads")
+      .then(setAds)
+      .catch(() => setAds([]));
+  }, [view]);
+
+  const showAdmin = view === "ads" && user?.role === "admin";
+  const sidebarAds = ads.filter((ad) => ad.placement === "sidebar");
+  const feedAd = ads.find((ad) => ad.placement === "feed");
+
   function openAuth(mode) {
     setModal({ type: "auth", mode });
   }
@@ -103,6 +118,7 @@ function App() {
   function handleLogout() {
     clearSession();
     setUser(null);
+    setView("feed");
     load(false);
     showToast("You're logged out.");
   }
@@ -154,6 +170,8 @@ function App() {
       <IconSprite />
       <TopBar
         user={user}
+        view={showAdmin ? "ads" : "feed"}
+        onView={setView}
         query={query}
         onQueryChange={setQuery}
         onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
@@ -161,6 +179,12 @@ function App() {
         onLogout={handleLogout}
         onInfo={(topic) => setModal({ type: "info", topic })}
       />
+      {showAdmin ? (
+        <main className="layout admin-layout">
+          <AdminAds onToast={showToast} />
+        </main>
+      ) : (
+        <>
       <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />
       <main className="layout">
         <Feed
@@ -169,6 +193,7 @@ function App() {
           query={debouncedQuery}
           total={total}
           posts={posts}
+          feedAd={feedAd}
           hasMore={hasMore}
           loading={loading}
           error={error}
@@ -184,8 +209,10 @@ function App() {
           onCopyLink={handleCopyLink}
           onLoadMore={() => load(true)}
         />
-        <Sidebar onInfo={(topic) => setModal({ type: "info", topic })} />
+        <Sidebar ads={sidebarAds} onInfo={(topic) => setModal({ type: "info", topic })} />
       </main>
+        </>
+      )}
       <Footer onInfo={(topic) => setModal({ type: "info", topic })} />
 
       <Modal open={modal !== null} onClose={closeModal}>

@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "set-role": "node src/scripts/setRole.js",
+    "seed-ads": "node src/scripts/seedAds.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
