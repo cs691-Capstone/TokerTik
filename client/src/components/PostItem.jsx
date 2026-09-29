@@ -1,5 +1,6 @@
 import Icon from "./Icon.jsx";
 import { ago } from "../format.js";
+import { assetUrl } from "../api.js";
 
 export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onCopyLink }) {
   const isDiscussion = post.domain === "Discussion";
@@ -24,6 +25,11 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
           </button>
         </h2>
         {post.body && <p className="post-body">{post.body}</p>}
+        {post.imageUrl && (
+          <button className="post-image-link" onClick={() => onOpenDetail(post._id)} aria-label={`Open image post: ${post.title}`}>
+            <img className="post-image" src={assetUrl(post.imageUrl)} alt="" loading="lazy" />
+          </button>
+        )}
         <div className="post-actions">
           <button onClick={() => onOpenDetail(post._id)}>
             <Icon name="chat" />

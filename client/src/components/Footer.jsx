@@ -10,6 +10,7 @@ export default function Footer({ onInfo }) {
           <button onClick={() => onInfo("privacy")}>Privacy</button>
           <button onClick={() => onInfo("terms")}>Terms</button>
           <button onClick={() => onInfo("moderation")}>Moderation log</button>
+          <button onClick={() => onInfo("advertise")}>Advertise</button>
           <button onClick={() => onInfo("help")}>Help</button>
         </nav>
       </div>
