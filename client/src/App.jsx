@@ -13,10 +13,18 @@ import ShareModalContent from "./components/ShareModalContent.jsx";
 import DetailModalContent from "./components/DetailModalContent.jsx";
 import ReportModalContent from "./components/ReportModalContent.jsx";
 import InfoModalContent from "./components/InfoModalContent.jsx";
-import AdminAds from "./components/AdminAds.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import SettingsPage from "./pages/SettingsPage.jsx";
+import "./review-pages.css";
 
 function App() {
   const [user, setUser] = useState(getStoredUser);
+  useEffect(() => {
+    const syncSession = e => { if (e.key === 'tokertik_user' || e.key === 'tokertik_token') setUser(getStoredUser()); };
+    window.addEventListener('storage', syncSession);
+    return () => window.removeEventListener('storage', syncSession);
+  }, []);
   const [sort, setSort] = useState("trending");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -26,7 +34,20 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(null);
-  const [view, setView] = useState("feed");
+  const [view, setView] = useState(() => location.hash.startsWith("#profile/") ? "profile" : ["#admin", "#settings"].includes(location.hash) ? location.hash.slice(1) : "feed");
+  const [profileName, setProfileName] = useState(() => location.hash.startsWith("#profile/") ? decodeURIComponent(location.hash.slice(9)) : "");
+  function navigate(next) {
+    setView(next);
+    const hash = next === "profile" ? `#profile/${encodeURIComponent(user.username)}` : next === "feed" ? "" : `#${next}`;
+    if (next === "profile") setProfileName(user.username);
+    history.pushState(null, "", `${location.pathname}${hash}`);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : ["#admin", "#settings"].includes(hash) ? hash.slice(1) : "feed"); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
+    window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
+    return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
+  }, []);
   const [ads, setAds] = useState([]);
   const [toastMessage, setToastMessage] = useState("");
   const requestId = useRef(0);
@@ -97,7 +118,7 @@ function App() {
       .catch(() => setAds([]));
   }, [view]);
 
-  const showAdmin = view === "ads" && user?.role === "admin";
+  const showAdmin = view === "admin" && ["admin", "moderator"].includes(user?.role);
   const sidebarAds = ads.filter((ad) => ad.placement === "sidebar");
   const feedAd = ads.find((ad) => ad.placement === "feed");
 
@@ -170,19 +191,23 @@ function App() {
       <IconSprite />
       <TopBar
         user={user}
-        view={showAdmin ? "ads" : "feed"}
-        onView={setView}
+        view={view}
+        onView={navigate}
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={(value) => { setQuery(value); if(view !== "feed" && view !== "admin") navigate("feed"); }}
         onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
         onAuth={openAuth}
         onLogout={handleLogout}
         onInfo={(topic) => setModal({ type: "info", topic })}
       />
-      {showAdmin ? (
-        <main className="layout admin-layout">
-          <AdminAds onToast={showToast} />
-        </main>
+      {view === "profile" ? (
+        <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
+      ) : view === "settings" && user ? (
+        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} />
+      ) : showAdmin ? (
+        <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
+      ) : ["admin", "settings"].includes(view) ? (
+        <main className="review-page"><section className="panel"><h1>{user ? "Access restricted" : "Please log in"}</h1><p>{user ? "This page requires a moderator or administrator account." : "Sign in to continue to this page."}</p>{!user && <button className="button green" onClick={() => openAuth("login")}>Log in</button>}</section></main>
       ) : (
         <>
       <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />
@@ -238,3 +263,4 @@ function App() {
 }
 
 export default App;
+
