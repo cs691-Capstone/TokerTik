@@ -1,0 +1,20 @@
+const paths = {
+ edit: "M4 16 16 4l4 4L8 20H4z M14 6l4 4",
+ lock: "M6 10h12v11H6z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3",
+ sliders: "M3 6h5m4 0h9 M3 12h11m4 0h3 M3 18h3m4 0h11 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z",
+ trash: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+  bell: "M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 21h4",
+  crown: "M3 6l5 4 4-7 4 7 5-4-3 14H6z",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5 M12 17v1",
+  grid: 'M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M15 15h6v6h-6z',
+  flag: 'M5 21V4c5-5 9 5 15 0v10c-6 5-10-5-15 0',
+  history: 'M3 10a9 9 0 1 1 2 9 M3 4v6h6 M12 7v6l-4 2',
+  megaphone: 'M4 9h5l11-5v16l-11-5H4z M8 15l2 6h4l-2-5',
+  shield: 'M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7z M12 9v6',
+  book: 'M12 5C8 2 4 3 2 4v16c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1v16',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-3a7 7 0 0 1 14 0v3 M17 4a4 4 0 0 1 0 7 M19 15a6 6 0 0 1 3 6',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v6l4 3',
+  pulse: 'M2 12h5l3-7 4 14 3-9 2 2h3',
+  download: 'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5',
+};
+export default function AdminIcon({name}) { return <svg aria-hidden="true" viewBox="0 0 24 24" className="admin-icon"><path d={paths[name] || paths.grid}/></svg>; }

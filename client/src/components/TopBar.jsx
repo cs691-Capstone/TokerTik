@@ -1,19 +1,21 @@
 import Icon from "./Icon.jsx";
+import AdminIcon from "./AdminIcon.jsx";
 
 export default function TopBar({ user, view, onView, query, onQueryChange, onShare, onAuth, onLogout, onInfo }) {
   return (
-    <header className="topbar">
+    <header className={`topbar ${view === "admin" ? "admin-topbar" : ["settings", "profile"].includes(view) ? "settings-topbar" : ""}`}>
       <div className="nav-wrap">
         <a className="brand" href="/" aria-label="Tokertik home">
           <span className="brand-mark" />
           tokertik
         </a>
+        {view === "admin" && <span className="admin-badge">ADMIN</span>}
         <nav aria-label="Main navigation">
           <button className={view === "feed" ? "nav-active" : ""} onClick={() => onView("feed")}>Feed</button>
           <button onClick={() => onInfo("ranking")}>Ranking</button>
           <button onClick={() => onInfo("about")}>About</button>
-          {user?.role === "admin" && (
-            <button className={view === "ads" ? "nav-active" : ""} onClick={() => onView("ads")}>Manage ads</button>
+          {["admin", "moderator"].includes(user?.role) && (
+            <button className={view === "admin" ? "nav-active" : ""} onClick={() => onView("admin")}>Admin</button>
           )}
         </nav>
         <form className="search" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -21,8 +23,8 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
           <input
             id="search"
             type="search"
-            aria-label="Search posts"
-            placeholder="Search posts"
+            aria-label={view === "admin" ? "Search reports" : "Search posts"}
+            placeholder={view === "admin" ? "Search reports, content, or report IDs" : "Search posts"}
             autoComplete="off"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -32,11 +34,11 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
           <Icon name="edit" />
           Share a post
         </button>
+        {user && <button className="button notification-preview" aria-label="Notifications" title="Notification preview" onClick={() => onView("settings")}><AdminIcon name="bell"/></button>}
         <div className="account">
           {user ? (
             <>
-              <span className="user-name" title={user.username}>@{user.username}</span>
-              <button className="button" onClick={onLogout}>Log out</button>
+              <details className="account-menu"><summary><span className="avatar-small">{user.username[0].toUpperCase()}</span> <span>{user.username}{view === "admin" && <small className="account-role">{user.role}</small>}</span> ⌄</summary><div><button onClick={(e)=>{onView("profile");e.currentTarget.closest("details").open=false;}}>My profile</button><button onClick={(e)=>{onView("settings");e.currentTarget.closest("details").open=false;}}>Settings</button><button onClick={onLogout}>Log out</button></div></details>
             </>
           ) : (
             <>
@@ -49,3 +51,4 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
     </header>
   );
 }
+
