@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization;
@@ -30,10 +31,12 @@ export function optionalAuth(req, res, next) {
 }
 
 export function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ message: "Insufficient permissions" });
-    }
-    next();
+  return async (req, res, next) => {
+    try {
+      const user = req.user ? await User.findById(req.user.id).select("role") : null;
+      if (!user || !roles.includes(user.role)) return res.status(403).json({ message: "Insufficient permissions" });
+      req.user.role = user.role;
+      next();
+    } catch (err) { next(err); }
   };
 }
