@@ -4,4 +4,14 @@ dist/
 build/
 .DS_Store
 *.log
+<<<<<<< Updated upstream
 server/uploads/
+=======
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+>>>>>>> Stashed changes
