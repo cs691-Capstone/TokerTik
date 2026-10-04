@@ -5,17 +5,22 @@ pipeline {
         nodejs 'NodeJS-20'
     }
 
+    environment {
+        DEPLOY_BRANCH = "${env.GIT_BRANCH?.replaceFirst('^origin/', '')}"
+        DEPLOY_DIR = "/home/ec2-user/tockertick-${env.GIT_BRANCH?.replaceFirst('^origin/', '')}"
+    }
+
     stages {
         stage('Check for changes') {
             steps {
                 script {
                     def latestSha = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                     def deployedSha = sh(
-                        script: 'cd /home/ec2-user/tockertick-dev && git rev-parse HEAD 2>/dev/null || echo none',
+                        script: "cd ${env.DEPLOY_DIR} && git rev-parse HEAD 2>/dev/null || echo none",
                         returnStdout: true
                     ).trim()
                     env.HAS_NEW_COMMIT = (latestSha != deployedSha) ? 'true' : 'false'
-                    echo "Latest commit: ${latestSha} | Currently deployed: ${deployedSha} | New commit: ${env.HAS_NEW_COMMIT}"
+                    echo "Branch: ${env.DEPLOY_BRANCH} | Latest commit: ${latestSha} | Currently deployed: ${deployedSha} | New commit: ${env.HAS_NEW_COMMIT}"
                 }
             }
         }
@@ -38,13 +43,13 @@ pipeline {
             }
         }
 
-        stage('Deploy to dev') {
+        stage('Deploy') {
             when { environment name: 'HAS_NEW_COMMIT', value: 'true' }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'github-pat', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
                     sh '''
-                        cd /home/ec2-user/tockertick-dev
-                        git fetch https://${GIT_USER}:${GIT_TOKEN}@github.com/cs691-Capstone/TokerTik.git dev
+                        cd ${DEPLOY_DIR}
+                        git fetch https://${GIT_USER}:${GIT_TOKEN}@github.com/cs691-Capstone/TokerTik.git ${DEPLOY_BRANCH}
                         git reset --hard FETCH_HEAD
                         docker compose up -d --build -V server client
                     '''
