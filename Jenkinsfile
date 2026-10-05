@@ -72,7 +72,7 @@ pipeline {
                               -H "Content-type: application/json" \
                               -H "auth-token: ${TESTRIGOR_TOKEN}" \
                               --data '{"forceCancelPreviousTesting":true}' \
-                              https://api.testrigor.com/api/v1/apps/sWSkqmMrhjufNxicm/retest
+                              https://api.testrigor.com/api/v1/apps/g7oqDXirkmGwZYghQ/retest
 
                             sleep 10
 
@@ -82,7 +82,7 @@ pipeline {
                               echo "==================================="
                               echo " Checking testRigor run status"
                               echo "==================================="
-                              response=$(curl -i -o - -s -X GET "https://api.testrigor.com/api/v1/apps/sWSkqmMrhjufNxicm/status" -H "auth-token: ${TESTRIGOR_TOKEN}" -H "Accept: application/json")
+                              response=$(curl -i -o - -s -X GET "https://api.testrigor.com/api/v1/apps/g7oqDXirkmGwZYghQ/status" -H "auth-token: ${TESTRIGOR_TOKEN}" -H "Accept: application/json")
                               code=$(echo "$response" | grep HTTP | awk '{print $2}')
                               body=$(echo "$response" | sed -n '/{/,/}/p')
                               echo "Status code: " $code
