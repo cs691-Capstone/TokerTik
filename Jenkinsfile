@@ -56,5 +56,67 @@ pipeline {
                 }
             }
         }
+
+        stage('Run testRigor tests') {
+            when {
+                allOf {
+                    environment name: 'HAS_NEW_COMMIT', value: 'true'
+                    environment name: 'DEPLOY_BRANCH', value: 'qa'
+                }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'testrigor-token', variable: 'TESTRIGOR_TOKEN')]) {
+                    timeout(time: 20, unit: 'MINUTES') {
+                        sh '''
+                            curl -X POST \
+                              -H "Content-type: application/json" \
+                              -H "auth-token: ${TESTRIGOR_TOKEN}" \
+                              --data '{"forceCancelPreviousTesting":true}' \
+                              https://api.testrigor.com/api/v1/apps/sWSkqmMrhjufNxicm/retest
+
+                            sleep 10
+
+                            while true
+                            do
+                              echo " "
+                              echo "==================================="
+                              echo " Checking testRigor run status"
+                              echo "==================================="
+                              response=$(curl -i -o - -s -X GET "https://api.testrigor.com/api/v1/apps/sWSkqmMrhjufNxicm/status" -H "auth-token: ${TESTRIGOR_TOKEN}" -H "Accept: application/json")
+                              code=$(echo "$response" | grep HTTP | awk '{print $2}')
+                              body=$(echo "$response" | sed -n '/{/,/}/p')
+                              echo "Status code: " $code
+                              echo "Response: " $body
+                              case $code in
+                                4*|5*)
+                                  echo "Error calling API"
+                                  exit 1
+                                  ;;
+                                200)
+                                  echo "Test finished successfully"
+                                  exit 0
+                                  ;;
+                                227|228)
+                                  echo "Test is not finished yet"
+                                  ;;
+                                229)
+                                  echo "Test canceled"
+                                  exit 1
+                                  ;;
+                                230)
+                                  echo "Test finished but failed"
+                                  exit 1
+                                  ;;
+                                *)
+                                  echo "Unknown status"
+                                  exit 1
+                                esac
+                              sleep 10
+                            done
+                        '''
+                    }
+                }
+            }
+        }
     }
 }
