@@ -38,7 +38,7 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
         <div className="account">
           {user ? (
             <>
-              <details className="account-menu"><summary><span className="avatar-small">{user.username[0].toUpperCase()}</span> <span>{user.username}{view === "admin" && <small className="account-role">{user.role}</small>}</span> ⌄</summary><div><button onClick={(e)=>{onView("profile");e.currentTarget.closest("details").open=false;}}>My profile</button><button onClick={(e)=>{onView("settings");e.currentTarget.closest("details").open=false;}}>Settings</button><button onClick={onLogout}>Log out</button></div></details>
+              <details className="account-menu"><summary aria-label="Account menu" role="button"><span className="avatar-small">{user.username[0].toUpperCase()}</span> <span>{user.username}{view === "admin" && <small className="account-role">{user.role}</small>}</span> ⌄</summary><div><button onClick={(e)=>{onView("profile");e.currentTarget.closest("details").open=false;}}>My profile</button><button onClick={(e)=>{onView("settings");e.currentTarget.closest("details").open=false;}}>Settings</button><button onClick={onLogout}>Log out</button></div></details>
             </>
           ) : (
             <>
