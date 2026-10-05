@@ -32,7 +32,7 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
               name="username"
               required
               minLength={3}
-              maxLength={24}
+              maxLength={40}
               pattern="[a-zA-Z0-9_]+"
               autoComplete="username"
               placeholder="Choose a username"
