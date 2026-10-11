@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, assetUrl } from "../api.js";
 import { ago } from "../format.js";
+import Icon from "./Icon.jsx";
 
 export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted }) {
   const [post, setPost] = useState(null);
@@ -32,6 +33,16 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
+
+  async function handleCommentVote(commentId, value) {
+    if (!user) return onRequireLogin();
+    try {
+      const updated = await api.post(`/posts/${postId}/comments/${commentId}/vote`, { value });
+      setComments((prev) => prev.map((c) => (c._id === commentId ? { ...c, ...updated } : c)));
+    } catch (err) {
+      setCommentError(err.message);
+    }
+  }
 
   async function handleComment(e) {
     e.preventDefault();
@@ -73,8 +84,29 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
         {comments.length ? (
           comments.map((c) => (
             <div className="comment" key={c._id}>
-              <strong>{c.author?.username}</strong> <span className="comment-meta">{ago(c.createdAt)}</span>
-              <p>{c.body}</p>
+              <div className="comment-vote">
+                <button
+                  className={c.myVote === 1 ? "selected" : ""}
+                  aria-label="Upvote comment"
+                  aria-pressed={c.myVote === 1}
+                  onClick={() => handleCommentVote(c._id, 1)}
+                >
+                  <Icon name="up" />
+                </button>
+                <strong>{c.voteScore}</strong>
+                <button
+                  className={c.myVote === -1 ? "selected" : ""}
+                  aria-label="Downvote comment"
+                  aria-pressed={c.myVote === -1}
+                  onClick={() => handleCommentVote(c._id, -1)}
+                >
+                  <Icon name="down" />
+                </button>
+              </div>
+              <div className="comment-body">
+                <strong>{c.author?.username}</strong> <span className="comment-meta">{ago(c.createdAt)}</span>
+                <p>{c.body}</p>
+              </div>
             </div>
           ))
         ) : (

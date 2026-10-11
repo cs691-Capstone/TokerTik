@@ -30,8 +30,8 @@ export async function me(req, res) {
 }
 
 export async function login(req, res) {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email });
+  const { email: identifier, password } = req.body;
+  const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] });
   if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
   const valid = await bcrypt.compare(password, user.passwordHash);
