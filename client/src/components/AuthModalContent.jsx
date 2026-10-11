@@ -39,14 +39,14 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
             />
           </>
         )}
-        <label htmlFor="email">Email</label>
+        <label htmlFor="email">{signup ? "Email" : "Email or username"}</label>
         <input
           id="email"
           name="email"
-          type="email"
+          type={signup ? "email" : "text"}
           required
           autoComplete={signup ? "email" : "username"}
-          placeholder="you@example.com"
+          placeholder={signup ? "you@example.com" : "Email or username"}
         />
         <label htmlFor="password">Password</label>
         <input

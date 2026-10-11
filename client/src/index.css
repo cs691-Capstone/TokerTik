@@ -110,9 +110,16 @@ dialog .submit{margin-top:20px;width:100%}
 .switch-auth{border:0;background:none;color:var(--green-dark);text-decoration:underline;padding:0}
 .fine{font-size:14px;color:#6d8085}
 .formula-box{padding:18px;background:#e6f1ec;border-radius:9px;color:var(--green-dark);font-size:17px;margin:18px 0}
-.comment{border-top:1px solid var(--line);padding:15px 0}
+.comment{display:flex;gap:12px;border-top:1px solid var(--line);padding:15px 0}
 .comment p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .comment-meta{font-size:13px;color:#7a898d}
+.comment-body{flex:1;min-width:0}
+.comment-vote{display:flex;flex-direction:column;align-items:center;flex-shrink:0;color:#7b9295}
+.comment-vote button{background:none;border:0;padding:3px;color:inherit;display:flex}
+.comment-vote button:hover{color:var(--ink)}
+.comment-vote button.selected{color:var(--green-dark)}
+.comment-vote strong{font-size:13px;line-height:1.4}
+.comment-vote svg{width:14px;height:14px}
 .detail-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .external{color:var(--green-dark);text-decoration:underline;word-break:break-word}
 .user-name{max-width:130px;overflow:hidden;text-overflow:ellipsis;color:#e1f2eb;font-size:14px}
@@ -153,9 +160,11 @@ dialog .submit{margin-top:20px;width:100%}
 .admin-head p{margin:0;color:var(--body)}
 .admin-editor h2{margin:0 0 4px}
 .admin-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px}
-.admin-editor label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-.admin-editor input,.admin-editor textarea,.admin-editor select{display:block;width:100%;border:1px solid #c6d3d1;border-radius:8px;padding:10px 12px;color:var(--ink);background:#fbfdfc;font:inherit}
-.admin-editor textarea{min-height:80px;resize:vertical}
+.admin-editor label,.profile-edit-form label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.admin-editor input,.admin-editor textarea,.admin-editor select,.profile-edit-form input,.profile-edit-form textarea{display:block;width:100%;border:1px solid #c6d3d1;border-radius:8px;padding:10px 12px;color:var(--ink);background:#fbfdfc;font:inherit}
+.admin-editor textarea,.profile-edit-form textarea{min-height:80px;resize:vertical}
+.profile-post-editing{padding:19px 21px}
+.profile-edit-form .post-actions{margin-top:14px}
 .admin-preview h3{margin:14px 0 6px;font-size:14px;color:#65757d}
 .admin-preview .ad-card{margin-bottom:0}
 .admin-preview .sponsored-post{margin:0}

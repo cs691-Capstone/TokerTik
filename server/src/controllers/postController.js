@@ -120,6 +120,62 @@ export async function createPost(req, res) {
   res.status(201).json(enriched);
 }
 
+export async function updatePost(req, res) {
+  const post = await Post.findById(req.params.id);
+  if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
+  if (post.author.toString() !== req.user.id) {
+    return res.status(403).json({ message: "You can only edit your own posts" });
+  }
+
+  const { title, url, body, imageUrl } = req.body;
+
+  if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
+    return res.status(400).json({ message: "Title must be 5-180 characters" });
+  }
+  const text = typeof body === "string" ? body.trim() : "";
+  if (text.length > 5000) {
+    return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
+  }
+
+  let link = "";
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("bad protocol");
+      link = parsed.href;
+    } catch {
+      return res.status(400).json({ message: "Enter a valid http or https link" });
+    }
+  }
+
+  if (imageUrl && !isUploadedImagePath(imageUrl)) {
+    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  }
+
+  post.title = title.trim();
+  post.type = link ? "link" : "text";
+  post.body = text;
+  post.url = link;
+  post.imageUrl = imageUrl || "";
+  await post.save();
+  await post.populate("author", "username");
+
+  const [enriched] = await enrichPosts([post], req.user.id);
+  res.json(enriched);
+}
+
+export async function deletePost(req, res) {
+  const post = await Post.findById(req.params.id);
+  if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
+  if (post.author.toString() !== req.user.id) {
+    return res.status(403).json({ message: "You can only delete your own posts" });
+  }
+
+  post.isRemoved = true;
+  await post.save();
+  res.json({ ok: true });
+}
+
 export async function votePost(req, res) {
   const { value } = req.body;
   if (![1, -1].includes(value)) return res.status(400).json({ message: "value must be 1 or -1" });
