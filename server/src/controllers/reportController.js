@@ -14,6 +14,9 @@ export async function createReport(req, res) {
 
 export async function listReports(req, res) {
   const { status = "pending" } = req.query;
+  if (!["pending", "dismissed", "actioned", "all"].includes(status)) {
+    return res.status(400).json({ message: "Invalid status filter" });
+  }
   const reports = await Report.find(status === "all" ? {} : { status }).sort({ createdAt: 1 }).populate("reporter", "username").populate("targetId", "title body username isRemoved").populate("resolvedBy", "username");
   res.json(reports);
 }

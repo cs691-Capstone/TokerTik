@@ -12,7 +12,11 @@ function signToken(user) {
 
 export async function register(req, res) {
   const { username, email, password } = req.body;
-  if (!username || !email || !password) {
+  if (
+    typeof username !== "string" || !username ||
+    typeof email !== "string" || !email ||
+    typeof password !== "string" || !password
+  ) {
     return res.status(400).json({ message: "username, email, and password are required" });
   }
 
@@ -31,6 +35,10 @@ export async function me(req, res) {
 
 export async function login(req, res) {
   const { email: identifier, password } = req.body;
+  if (typeof identifier !== "string" || !identifier || typeof password !== "string" || !password) {
+    return res.status(401).json({ message: "Invalid credentials" });
+  }
+
   const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] });
   if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
