@@ -25,3 +25,16 @@
 .notification-preview{width:40px;height:40px;padding:9px;flex-shrink:0}.notification-preview svg{width:20px;height:20px}@media(max-width:760px){.notification-preview{display:none}}
 
 .admin-topbar .notification-preview{order:2}.admin-topbar .search{margin-left:auto;margin-right:0}.admin-content{margin:0 auto;font-family:"Segoe UI",Arial,sans-serif}.admin-content button,.admin-content input,.admin-content textarea{font-family:inherit}
+
+.legal-page .panel{max-width:760px;margin:0 auto;padding:34px 40px}
+.legal-page h1{font-size:26px;margin:0 0 4px}
+.legal-page>.panel>p.fine{margin:0 0 22px}
+.legal-page>.panel>.panel-intro,.legal-page>.panel>p:not(.fine):first-of-type{color:var(--body,#5b6b68);margin-bottom:22px}
+.legal-section{padding:18px 0;border-top:1px solid #eaf0ed}
+.legal-section:first-of-type{border-top:none;padding-top:0}
+.legal-section h2{font-size:16px;margin:0 0 8px}
+.legal-section p{line-height:1.7;margin:0 0 10px}
+.legal-section p:last-child{margin-bottom:0}
+.legal-section ul{margin:0 0 10px;padding-left:20px;line-height:1.8}
+.legal-section a{color:var(--green-dark,#296a58);text-decoration:underline}
+@media(max-width:760px){.legal-page .panel{padding:24px 20px}}

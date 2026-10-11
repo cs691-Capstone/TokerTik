@@ -16,7 +16,12 @@ import InfoModalContent from "./components/InfoModalContent.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
+import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
+import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
+import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import "./review-pages.css";
+
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies"];
 
 function App() {
   const [user, setUser] = useState(getStoredUser);
@@ -34,7 +39,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(null);
-  const [view, setView] = useState(() => location.hash.startsWith("#profile/") ? "profile" : ["#admin", "#settings"].includes(location.hash) ? location.hash.slice(1) : "feed");
+  const [view, setView] = useState(() => location.hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "feed");
   const [profileName, setProfileName] = useState(() => location.hash.startsWith("#profile/") ? decodeURIComponent(location.hash.slice(9)) : "");
   function navigate(next) {
     setView(next);
@@ -44,7 +49,7 @@ function App() {
     window.scrollTo(0, 0);
   }
   useEffect(() => {
-    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : ["#admin", "#settings"].includes(hash) ? hash.slice(1) : "feed"); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
+    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(hash.slice(1)) ? hash.slice(1) : "feed"); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
     window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
     return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
   }, []);
@@ -220,7 +225,13 @@ function App() {
       {view === "profile" ? (
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
       ) : view === "settings" && user ? (
-        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} />
+        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} />
+      ) : view === "privacy" ? (
+        <PrivacyPolicyPage />
+      ) : view === "terms" ? (
+        <TermsOfServicePage />
+      ) : view === "cookies" ? (
+        <CookieNoticePage />
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
       ) : ["admin", "settings"].includes(view) ? (
@@ -255,7 +266,7 @@ function App() {
       </main>
         </>
       )}
-      <Footer onInfo={(topic) => setModal({ type: "info", topic })} />
+      <Footer onInfo={(topic) => setModal({ type: "info", topic })} onView={navigate} />
 
       <Modal open={modal !== null} onClose={closeModal}>
         {modal?.type === "auth" && (
