@@ -1,4 +1,4 @@
-export default function Footer({ onInfo }) {
+export default function Footer({ onInfo, onView }) {
   return (
     <footer>
       <div className="footer-inner">
@@ -7,8 +7,9 @@ export default function Footer({ onInfo }) {
           tokertik
         </a>
         <nav aria-label="Footer">
-          <button onClick={() => onInfo("privacy")}>Privacy</button>
-          <button onClick={() => onInfo("terms")}>Terms</button>
+          <button onClick={() => onView("privacy")}>Privacy</button>
+          <button onClick={() => onView("terms")}>Terms</button>
+          <button onClick={() => onView("cookies")}>Cookies</button>
           <button onClick={() => onInfo("moderation")}>Moderation log</button>
           <button onClick={() => onInfo("advertise")}>Advertise</button>
           <button onClick={() => onInfo("help")}>Help</button>

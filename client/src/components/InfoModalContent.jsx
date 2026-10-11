@@ -19,24 +19,6 @@ const INFO = {
       </>
     ),
   },
-  privacy: {
-    title: "Your privacy",
-    body: (
-      <>
-        <p>Tokertik stores your account details, posts, comments, votes, and submitted reports in MongoDB. A signed token keeps you logged in.</p>
-        <p>There are no advertising trackers or personalized recommendations. Search terms are used only to find posts. External links open their own websites.</p>
-      </>
-    ),
-  },
-  terms: {
-    title: "Community terms",
-    body: (
-      <>
-        <p>Be civil, avoid spam, link to original sources, and report problems instead of retaliating.</p>
-        <p>Share only material you have permission to post.</p>
-      </>
-    ),
-  },
   advertise: {
     title: "Advertise on Tokertik",
     body: (
