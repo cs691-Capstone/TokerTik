@@ -119,4 +119,19 @@ pipeline {
             }
         }
     }
+
+    post {
+        failure {
+            slackSend(
+                color: 'danger',
+                message: "❌ *${env.DEPLOY_BRANCH}* build failed: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)"
+            )
+        }
+        fixed {
+            slackSend(
+                color: 'good',
+                message: "✅ *${env.DEPLOY_BRANCH}* back to normal: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)"
+            )
+        }
+    }
 }
