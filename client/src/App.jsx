@@ -291,5 +291,3 @@ function App() {
 }
 
 export default App;
-
-this is not valid javascript {{{
