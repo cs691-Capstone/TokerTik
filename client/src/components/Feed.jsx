@@ -19,6 +19,7 @@ export default function Feed({
   hasMore,
   loading,
   error,
+  usingExamples,
   onRetry,
   onClearSearch,
   onShare,
@@ -67,6 +68,13 @@ export default function Feed({
       <div id="search-status" aria-live="polite">
         {query ? `${total} result${total === 1 ? "" : "s"} for "${query}"` : ""}
       </div>
+
+      {usingExamples && (
+        <div className="example-notice" role="status">
+          <strong>Prototype preview</strong>
+          <span>Showing example community posts while the database is offline.</span>
+        </div>
+      )}
 
       <div id="posts" aria-live="polite">
         {loading ? (

@@ -22,6 +22,7 @@ import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
 import { communityBySlug } from "./communities.js";
+import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
 const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities"];
@@ -42,6 +43,7 @@ function App() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [usingExamples, setUsingExamples] = useState(false);
   const [modal, setModal] = useState(null);
   const [view, setView] = useState(() => location.hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "feed");
   const [profileName, setProfileName] = useState(() => location.hash.startsWith("#profile/") ? decodeURIComponent(location.hash.slice(9)) : "");
@@ -99,8 +101,16 @@ function App() {
       setHasMore(data.hasMore);
       setTotal(data.total);
       setError("");
-    } catch (err) {
-      if (id === requestId.current) setError(err.message);
+      setUsingExamples(false);
+    } catch {
+      if (id === requestId.current) {
+        const examples = getDemoPosts({ topic: activeCommunity, query: debouncedQuery, sort: activeSort });
+        setPosts(examples);
+        setTotal(examples.length);
+        setHasMore(false);
+        setError("");
+        setUsingExamples(true);
+      }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -275,13 +285,14 @@ function App() {
           hasMore={hasMore}
           loading={loading}
           error={error}
+          usingExamples={usingExamples}
           onRetry={() => load(false)}
           onClearSearch={() => {
             setQuery("");
             setDebouncedQuery("");
           }}
           onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
-          onOpenDetail={(id) => setModal({ type: "detail", id })}
+          onOpenDetail={(id) => id.startsWith("demo-") ? showToast("This is an example post for the prototype.") : setModal({ type: "detail", id })}
           onVote={handleVote}
           onReport={handleReport}
           onCopyLink={handleCopyLink}
