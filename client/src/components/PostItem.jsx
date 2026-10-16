@@ -17,6 +17,7 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
           <span>
             by <span className="author">{post.author?.username}</span>, {ago(post.createdAt)}
           </span>
+          {post.topic && <span className="post-community">#{post.topic}</span>}
         </div>
         <h2 className="post-title">
           <button onClick={() => onOpenDetail(post._id)}>

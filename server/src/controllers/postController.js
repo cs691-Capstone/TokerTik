@@ -4,6 +4,12 @@ import Vote from "../models/Vote.js";
 import { isUploadedImagePath } from "../uploadPath.js";
 
 const PAGE_SIZE = 5;
+const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
+
+function validCommunity(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return COMMUNITY_SLUGS.has(normalized) ? normalized : "general";
+}
 
 function domainFor(post) {
   if (!post.url) return "Discussion";
@@ -41,10 +47,14 @@ async function enrichPosts(posts, userId) {
 }
 
 export async function listPosts(req, res) {
-  const { sort = "trending", q = "", offset = 0 } = req.query;
+  const { sort = "trending", q = "", offset = 0, topic = "" } = req.query;
   const parsedOffset = Math.max(0, Number(offset) || 0);
 
   let posts = await Post.find({ isRemoved: false }).populate("author", "username");
+
+  if (typeof topic === "string" && topic.trim()) {
+    posts = posts.filter((post) => post.topic.toLowerCase() === topic.trim().toLowerCase());
+  }
 
   if (q) {
     const needle = q.toLowerCase();
@@ -80,7 +90,7 @@ export async function getPost(req, res) {
 }
 
 export async function createPost(req, res) {
-  const { title, url, body, imageUrl } = req.body;
+  const { title, url, body, imageUrl, topic } = req.body;
 
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
@@ -112,7 +122,7 @@ export async function createPost(req, res) {
     body: text,
     url: link,
     imageUrl: imageUrl || "",
-    topic: "general",
+    topic: validCommunity(topic),
   });
   await post.populate("author", "username");
 
@@ -127,7 +137,7 @@ export async function updatePost(req, res) {
     return res.status(403).json({ message: "You can only edit your own posts" });
   }
 
-  const { title, url, body, imageUrl } = req.body;
+  const { title, url, body, imageUrl, topic } = req.body;
 
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
@@ -157,6 +167,7 @@ export async function updatePost(req, res) {
   post.body = text;
   post.url = link;
   post.imageUrl = imageUrl || "";
+  if (topic !== undefined) post.topic = validCommunity(topic);
   await post.save();
   await post.populate("author", "username");
 

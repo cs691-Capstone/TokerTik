@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
+import { COMMUNITIES } from "../communities.js";
 
 export default function ShareModalContent({ onSubmit }) {
   const [error, setError] = useState("");
@@ -54,6 +55,10 @@ export default function ShareModalContent({ onSubmit }) {
       <form onSubmit={handleSubmit}>
         <label htmlFor="title">Title</label>
         <input id="title" name="title" required minLength={5} maxLength={180} placeholder="What would you like to share?" />
+        <label htmlFor="topic">Community</label>
+        <select id="topic" name="topic" defaultValue="general">
+          {COMMUNITIES.map((community) => <option key={community.slug} value={community.slug}>{community.name}</option>)}
+        </select>
         <label htmlFor="url">
           Link <span className="fine">(optional)</span>
         </label>
