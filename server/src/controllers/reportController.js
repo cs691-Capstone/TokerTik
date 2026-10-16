@@ -1,0 +1,45 @@
+import Report from "../models/Report.js";
+import Post from "../models/Post.js";
+import Comment from "../models/Comment.js";
+
+export async function createReport(req, res) {
+  const { targetType, targetId, reason } = req.body;
+  if (!["Post", "Comment", "User"].includes(targetType) || !targetId || !reason) {
+    return res.status(400).json({ message: "targetType, targetId, and reason are required" });
+  }
+
+  const report = await Report.create({ reporter: req.user.id, targetType, targetId, reason });
+  res.status(201).json(report);
+}
+
+export async function listReports(req, res) {
+  const { status = "pending" } = req.query;
+  if (!["pending", "dismissed", "actioned", "all"].includes(status)) {
+    return res.status(400).json({ message: "Invalid status filter" });
+  }
+  const reports = await Report.find(status === "all" ? {} : { status }).sort({ createdAt: 1 }).populate("reporter", "username").populate("targetId", "title body username isRemoved").populate("resolvedBy", "username");
+  res.json(reports);
+}
+
+export async function resolveReport(req, res) {
+  const { action, resolutionNote } = req.body;
+  const report = await Report.findById(req.params.id);
+  if (!report) return res.status(404).json({ message: "Report not found" });
+  if (!["remove", "dismiss"].includes(action)) return res.status(400).json({ message: "Choose remove or dismiss" });
+  if (typeof resolutionNote !== "string" || !resolutionNote.trim() || resolutionNote.length > 1000) return res.status(400).json({ message: "A decision reason of 1–1000 characters is required" });
+  if (report.status !== "pending") return res.status(409).json({ message: "This report has already been reviewed" });
+  if (action === "remove" && report.targetType === "User") return res.status(400).json({ message: "Account suspension is not supported yet" });
+
+  if (action === "remove") {
+    const Model = report.targetType === "Post" ? Post : report.targetType === "Comment" ? Comment : null;
+    if (Model) await Model.findByIdAndUpdate(report.targetId, { isRemoved: true });
+    report.status = "actioned";
+  } else {
+    report.status = "dismissed";
+  }
+
+  report.resolvedBy = req.user.id;
+  report.resolutionNote = resolutionNote;
+  await report.save();
+  res.json(report);
+}

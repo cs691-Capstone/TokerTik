@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, assetUrl } from "../api.js";
+import AdminIcon from "../components/AdminIcon.jsx";
+import { ago } from "../format.js";
+
+function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onToast }) {
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ title: item.title, url: item.url || "", body: item.body || "" });
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await api.put(`/posts/${item._id}`, form);
+      setEditing(false);
+      onToast("Post updated.");
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("Delete this post? This can't be undone.")) return;
+    try {
+      await api.delete(`/posts/${item._id}`);
+      onToast("Post deleted.");
+      onChanged();
+    } catch (err) {
+      onToast(err.message);
+    }
+  }
+
+  if (editing) {
+    return (
+      <article className="profile-post profile-post-editing">
+        <form onSubmit={handleSave} className="profile-edit-form">
+          <label htmlFor={`edit-title-${item._id}`}>Title</label>
+          <input id={`edit-title-${item._id}`} value={form.title} minLength={5} maxLength={180} required onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+          <label htmlFor={`edit-url-${item._id}`}>Link (optional)</label>
+          <input id={`edit-url-${item._id}`} type="url" value={form.url} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} />
+          <label htmlFor={`edit-body-${item._id}`}>Your thoughts</label>
+          <textarea id={`edit-body-${item._id}`} maxLength={5000} value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} />
+          <div className="form-error" role="alert">{error}</div>
+          <div className="post-actions">
+            <button className="button green" disabled={saving}>Save</button>
+            <button type="button" className="button" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      </article>
+    );
+  }
+
+  return (
+    <article className="profile-post">
+      <div className="mini-score">⌃<strong>{item.voteScore}</strong>⌄</div>
+      <div className="profile-post-copy">
+        <div className="fine"><span className={`topic-pill ${item.type === "text" ? "sand" : ""}`}>{item.type === "text" ? "Discussion" : "Link"}</span> <span className="topic-pill">{item.topic}</span> · {ago(item.createdAt)}</div>
+        <h3><button onClick={() => onDetail(item._id)}>{item.title}</button></h3>
+        <p>{item.body}</p>
+        <div className="post-actions">
+          <button onClick={() => onDetail(item._id)}>▢ View discussion</button>
+          {own && <button onClick={() => onSave(item, !isSaved)}>{isSaved ? "▣ Unsave" : "♧ Save"}</button>}
+          {own && (
+            <>
+              <button onClick={() => setEditing(true)}><AdminIcon name="edit" /> Edit</button>
+              <button onClick={handleDelete}><AdminIcon name="trash" /> Delete</button>
+            </>
+          )}
+        </div>
+      </div>
+      {item.imageUrl && <img className="profile-thumb" src={assetUrl(item.imageUrl)} alt="" />}
+    </article>
+  );
+}
+
+export default function ProfilePage({ username, onSettings, onDetail, onToast }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState("Posts");
+  const [sort, setSort] = useState("newest");
+  const [limit, setLimit] = useState(5);
+  const load = useCallback(async () => {
+    try { setData(await api.get(`/profiles/${encodeURIComponent(username)}`)); setError(""); }
+    catch (err) { setError(err.message); }
+  }, [username]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  async function save(post, saved) {
+    try { await api.put(`/profiles/me/saved/${post._id}`, { saved }); await load(); onToast(saved ? "Post saved privately." : "Post removed from saved."); }
+    catch (err) { onToast(err.message); }
+  }
+  if (error) return <main className="review-page"><div className="panel"><p role="alert">{error}</p><button className="button" onClick={load}>Retry</button></div></main>;
+  if (!data) return <main className="review-page">Loading profile…</main>;
+  const { profile: p, posts, comments, saved, reports, own } = data;
+  const tabs = { Posts: posts, Comments: comments, ...(own ? { Saved: saved, "My reports": reports } : {}) };
+  const items = [...(tabs[tab] || [])].sort((a,b) => sort === "top" ? (b.voteScore || 0) - (a.voteScore || 0) : new Date(b.createdAt) - new Date(a.createdAt));
+  const topics = [...new Set(posts.map(x => x.topic))];
+  return <main className="review-page profile-page">
+    <section className="profile-hero panel">
+      <div className="landscape"><span className="sun"/><span className="ridge ridge-one"/><span className="ridge ridge-two"/></div>
+      <div className="profile-identity"><div className="avatar">{p.username[0].toUpperCase()}</div><div className="identity-copy"><h1>{p.displayName || p.username} {p.isPremium && <span className="premium-badge">♛ Premium</span>}</h1><p>@{p.username} · {p.bio || "A member of the Tokertik community."}</p><small>▢ Joined {new Date(p.createdAt).toLocaleDateString(undefined,{month:"long",year:"numeric"})} {topics[0] && ` · Most active in ${topics[0]}`}</small></div><div className="profile-buttons"><button className="button" onClick={async () => { try { await navigator.clipboard.writeText(`${location.origin}/#profile/${encodeURIComponent(p.username)}`); onToast("Profile link copied."); } catch { onToast("Unable to copy. Copy the address from your browser."); } }}>↥ Share profile</button>{own && <button className="button dark" onClick={onSettings}>⚙ Edit profile</button>}</div></div>
+      <div className="profile-stats">{[[data.score ?? "Private","Votes received on posts"],[posts.length,"Posts"],[comments.length,"Comments"],...(own ? [[saved.length,"Saved (only you)"]] : [])].map(([value,label])=><div key={label}><strong>{typeof value === "number" ? value.toLocaleString() : value}</strong><span>{label}</span></div>)}</div>
+    </section>
+    <div className="profile-columns"><section className="panel activity-panel"><div className="activity-toolbar"><div className="section-tabs">{Object.entries(tabs).map(([name,rows])=><button className={tab===name?"active":""} key={name} onClick={()=>{setTab(name);setLimit(5);}}>{name} <small>{rows.length}</small>{["Saved","My reports"].includes(name) && <AdminIcon name="lock"/>}</button>)}</div><label className="sort-label">Sort: <select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest</option><option value="top">Top</option></select></label></div>
+      {!items.length && <div className="empty-state"><h3>No {tab.toLowerCase()} yet</h3><p>Your activity will appear here as you participate.</p></div>}
+      {items.slice(0,limit).map(item => tab === "My reports" ? <article className="profile-report" key={item._id}><span className={`status status-${item.status}`}>{item.status}</span><h3>{item.targetId?.title || item.targetId?.body || item.targetId?.username || "Reported content"}</h3><p>{item.reason}</p><small>{ago(item.createdAt)}{item.resolutionNote && ` · Decision: ${item.resolutionNote}`}</small></article> : tab === "Comments" ? <article className="profile-report" key={item._id}><small>Comment on <button className="text-button" onClick={()=>onDetail(item.post._id)}>{item.post.title}</button> · {ago(item.createdAt)}</small><p>{item.body}</p></article> : <ProfilePostCard item={item} own={own} isSaved={saved.some(s=>s._id===item._id)} onDetail={onDetail} onSave={save} onChanged={load} onToast={onToast} key={item._id} />)}
+      {items.length>limit && <div className="load-center"><button className="button" onClick={()=>setLimit(limit+5)}>↻ Load more {tab.toLowerCase()}</button></div>}
+    </section><aside className="profile-sidebar"><section className="panel"><h3><AdminIcon name="shield"/> Who can see what</h3><h4>Anyone</h4><p>◎ Username, bio, join date, and posts.</p><p>{p.showComments?"✓ Comment history is public.":"♧ Comment history is private."}</p><h4>Only you</h4><p>♧ Saved posts and your reports</p><p>✉ Email address and sign-in details</p>{own && <button className="button" onClick={onSettings}>⚙ Privacy settings</button>}</section>{own && <section className="panel"><h3><AdminIcon name="flag"/> Your reports</h3>{reports.slice(0,2).map(r=><div className="report-summary" key={r._id}><span className={`status status-${r.status}`}>{r.status}</span><p>{r.targetId?.title || r.targetId?.body || "Reported content"}</p><small>{r.reason}</small></div>)}{!reports.length && <p>You haven’t submitted any reports.</p>}<small>Decisions and reasons appear in My reports.</small></section>}<section className="panel"><h3># Topics you post in</h3><div className="topic-list">{topics.length ? topics.map(t=><span key={t}>{t}</span>) : <p>No topics yet.</p>}</div></section><section className="panel premium-panel"><h3><AdminIcon name="crown"/> {p.isPremium?"Premium member":"Your community, your feed"}</h3><p>{p.isPremium?"Your account has Premium status.":"Everyone sees the same community-ranked feed."}</p>{own && <button className="button" onClick={onSettings}>Account settings</button>}</section></aside></div>
+  </main>;
+}
+
