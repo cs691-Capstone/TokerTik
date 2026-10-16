@@ -21,6 +21,12 @@ pipeline {
                     ).trim()
                     env.HAS_NEW_COMMIT = (latestSha != deployedSha) ? 'true' : 'false'
                     echo "Branch: ${env.DEPLOY_BRANCH} | Latest commit: ${latestSha} | Currently deployed: ${deployedSha} | New commit: ${env.HAS_NEW_COMMIT}"
+
+                    if (env.HAS_NEW_COMMIT == 'true') {
+                        env.RELEASE_NOTES = (deployedSha == 'none')
+                            ? "• ${sh(script: "git log -1 --pretty=format:'%s'", returnStdout: true).trim()}"
+                            : sh(script: "git log --pretty=format:'• %s' ${deployedSha}..${latestSha}", returnStdout: true).trim()
+                    }
                 }
             }
         }
@@ -132,6 +138,16 @@ pipeline {
                 color: 'good',
                 message: "✅ *${env.DEPLOY_BRANCH}* back to normal: ${env.JOB_NAME} #${env.BUILD_NUMBER} (<${env.BUILD_URL}|Open>)"
             )
+        }
+        success {
+            script {
+                if (env.DEPLOY_BRANCH == 'qa' && env.HAS_NEW_COMMIT == 'true') {
+                    slackSend(
+                        color: 'good',
+                        message: ":clipboard: *Release Notes — ${env.JOB_NAME} #${env.BUILD_NUMBER}*\n*Story and Crosscuts to test in QA environment:*\n${env.RELEASE_NOTES}\n(<${env.BUILD_URL}|Open>)"
+                    )
+                }
+            }
         }
     }
 }
