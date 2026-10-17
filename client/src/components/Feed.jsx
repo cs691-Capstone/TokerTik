@@ -19,6 +19,7 @@ export default function Feed({
   hasMore,
   loading,
   error,
+  usingExamples,
   onRetry,
   onClearSearch,
   onShare,
@@ -68,12 +69,19 @@ export default function Feed({
         {query ? `${total} result${total === 1 ? "" : "s"} for "${query}"` : ""}
       </div>
 
+      {usingExamples && (
+        <div className="example-notice" role="status">
+          <strong>Prototype preview</strong>
+          <span>Showing example community posts while the database is offline.</span>
+        </div>
+      )}
+
       <div id="posts" aria-live="polite">
         {loading ? (
           <div className="loading">Loading the community feed…</div>
         ) : error ? (
           <div className="empty">
-            <h2>Couldn't load the feed</h2>
+            <h2>Could''t load the feed</h2>
             <p>{error}</p>
             <button className="button" onClick={onRetry}>Try again</button>
           </div>
