@@ -5,6 +5,7 @@ import TopBar from "./components/TopBar.jsx";
 import Intro from "./components/Intro.jsx";
 import Feed from "./components/Feed.jsx";
 import Sidebar from "./components/Sidebar.jsx";
+import LeftNav from "./components/LeftNav.jsx";
 import Footer from "./components/Footer.jsx";
 import Modal from "./components/Modal.jsx";
 import Toast from "./components/Toast.jsx";
@@ -19,9 +20,12 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
+import CommunitiesPage from "./pages/CommunitiesPage.jsx";
+import { communityBySlug } from "./communities.js";
+import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities"];
 
 function App() {
   const [user, setUser] = useState(getStoredUser);
@@ -31,6 +35,7 @@ function App() {
     return () => window.removeEventListener('storage', syncSession);
   }, []);
   const [sort, setSort] = useState("trending");
+  const [activeCommunity, setActiveCommunity] = useState(() => location.hash.startsWith("#community/") ? decodeURIComponent(location.hash.slice(11)) : "");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [posts, setPosts] = useState([]);
@@ -38,6 +43,7 @@ function App() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [usingExamples, setUsingExamples] = useState(false);
   const [modal, setModal] = useState(null);
   const [view, setView] = useState(() => location.hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "feed");
   const [profileName, setProfileName] = useState(() => location.hash.startsWith("#profile/") ? decodeURIComponent(location.hash.slice(9)) : "");
@@ -48,8 +54,20 @@ function App() {
     history.pushState(null, "", `${location.pathname}${hash}`);
     window.scrollTo(0, 0);
   }
+  function openCommunity(slug) {
+    setActiveCommunity(slug);
+    setView("feed");
+    setQuery("");
+    setDebouncedQuery("");
+    history.pushState(null, "", `${location.pathname}#community/${encodeURIComponent(slug)}`);
+    window.scrollTo(0, 0);
+  }
+  function openHomeFeed() {
+    setActiveCommunity("");
+    navigate("feed");
+  }
   useEffect(() => {
-    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(hash.slice(1)) ? hash.slice(1) : "feed"); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
+    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(hash.slice(1)) ? hash.slice(1) : "feed"); setActiveCommunity(hash.startsWith("#community/") ? decodeURIComponent(hash.slice(11)) : ""); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
     window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
     return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
   }, []);
@@ -76,14 +94,23 @@ function App() {
     const offset = append ? posts.length : 0;
     const id = ++requestId.current;
     try {
-      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}`);
+      const communityParam = activeCommunity ? `&topic=${encodeURIComponent(activeCommunity)}` : "";
+      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}${communityParam}`);
       if (id !== requestId.current) return;
       setPosts((prev) => (append ? [...prev, ...data.posts] : data.posts));
       setHasMore(data.hasMore);
       setTotal(data.total);
       setError("");
-    } catch (err) {
-      if (id === requestId.current) setError(err.message);
+      setUsingExamples(false);
+    } catch {
+      if (id === requestId.current) {
+        const examples = getDemoPosts({ topic: activeCommunity, query: debouncedQuery, sort: activeSort });
+        setPosts(examples);
+        setTotal(examples.length);
+        setHasMore(false);
+        setError("");
+        setUsingExamples(true);
+      }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -113,7 +140,7 @@ function App() {
   useEffect(() => {
     load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, debouncedQuery]);
+  }, [sort, debouncedQuery, activeCommunity]);
 
   useEffect(() => {
     if (view !== "feed") return;
@@ -214,7 +241,7 @@ function App() {
       <TopBar
         user={user}
         view={view}
-        onView={navigate}
+        onView={(next) => next === "feed" ? openHomeFeed() : navigate(next)}
         query={query}
         onQueryChange={(value) => { setQuery(value); if(view !== "feed" && view !== "admin") navigate("feed"); }}
         onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
@@ -232,14 +259,22 @@ function App() {
         <TermsOfServicePage />
       ) : view === "cookies" ? (
         <CookieNoticePage />
+      ) : view === "communities" ? (
+        <main className="browse-layout">
+          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={() => navigate("communities")} onCommunity={openCommunity} />
+          <CommunitiesPage onSelect={openCommunity} />
+        </main>
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
       ) : ["admin", "settings"].includes(view) ? (
         <main className="review-page"><section className="panel"><h1>{user ? "Access restricted" : "Please log in"}</h1><p>{user ? "This page requires a moderator or administrator account." : "Sign in to continue to this page."}</p>{!user && <button className="button green" onClick={() => openAuth("login")}>Log in</button>}</section></main>
       ) : (
         <>
-      <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />
+      {activeCommunity ? (
+        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div><button className="button" onClick={() => navigate("communities")}>Browse all</button></section>
+      ) : <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />}
       <main className="layout">
+        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={() => navigate("communities")} onCommunity={openCommunity} />
         <Feed
           sort={sort}
           onChangeSort={setSort}
@@ -250,13 +285,14 @@ function App() {
           hasMore={hasMore}
           loading={loading}
           error={error}
+          usingExamples={usingExamples}
           onRetry={() => load(false)}
           onClearSearch={() => {
             setQuery("");
             setDebouncedQuery("");
           }}
           onShare={() => (user ? setModal({ type: "share" }) : openAuth("signup"))}
-          onOpenDetail={(id) => setModal({ type: "detail", id })}
+          onOpenDetail={(id) => id.startsWith("demo-") ? showToast("This is an example post for the prototype.") : setModal({ type: "detail", id })}
           onVote={handleVote}
           onReport={handleReport}
           onCopyLink={handleCopyLink}
