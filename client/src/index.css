@@ -190,3 +190,6 @@ dialog .submit{margin-top:20px;width:100%}
 .image-preview img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 dialog input[type=file],.admin-editor input[type=file]{padding:8px;background:#fff}
 .admin-editor input[type=file]{margin-top:8px}
+
+.example-notice{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:11px 14px;border:1px solid #cce0d9;border-radius:10px;background:#edf7f3;color:#45645f;font-size:13px}
+.example-notice strong{color:var(--green-dark);font-size:12px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
