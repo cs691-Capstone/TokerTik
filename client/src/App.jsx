@@ -102,13 +102,13 @@ function App() {
       setTotal(data.total);
       setError("");
       setUsingExamples(false);
-    } catch {
+    } catch (err) {
       if (id === requestId.current) {
         const examples = getDemoPosts({ topic: activeCommunity, query: debouncedQuery, sort: activeSort });
         setPosts(examples);
         setTotal(examples.length);
         setHasMore(false);
-        setError("");
+        setError(err.message);
         setUsingExamples(true);
       }
     } finally {
@@ -187,6 +187,10 @@ function App() {
   }
 
   async function handleVote(postId, value) {
+    if (postId.startsWith("demo-")) {
+      showToast("Voting is unavailable on example posts.");
+      return;
+    }
     if (!user) return openAuth("login");
     try {
       const { post } = await api.post(`/posts/${postId}/vote`, { value });
@@ -198,6 +202,10 @@ function App() {
   }
 
   function handleReport(postId) {
+    if (postId.startsWith("demo-")) {
+      showToast("Reporting is unavailable on example posts.");
+      return;
+    }
     if (!user) return openAuth("login");
     setModal({ type: "report", id: postId });
   }
@@ -235,6 +243,11 @@ function App() {
     }
   }
 
+  function openBrowseCommunities() {
+    setActiveCommunity("");
+    navigate("communities");
+  }
+
   return (
     <>
       <IconSprite />
@@ -261,7 +274,7 @@ function App() {
         <CookieNoticePage />
       ) : view === "communities" ? (
         <main className="browse-layout">
-          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={() => navigate("communities")} onCommunity={openCommunity} />
+          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
           <CommunitiesPage onSelect={openCommunity} />
         </main>
       ) : showAdmin ? (
@@ -271,10 +284,10 @@ function App() {
       ) : (
         <>
       {activeCommunity ? (
-        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div><button className="button" onClick={() => navigate("communities")}>Browse all</button></section>
+        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div><button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
       ) : <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />}
       <main className="layout">
-        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={() => navigate("communities")} onCommunity={openCommunity} />
+        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
         <Feed
           sort={sort}
           onChangeSort={setSort}
