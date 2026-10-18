@@ -70,18 +70,19 @@ export default function Feed({
       </div>
 
       {usingExamples && (
-        <div className="example-notice" role="status">
+        <div className="example-notice" role="alert">
           <strong>Prototype preview</strong>
-          <span>Showing example community posts while the database is offline.</span>
+          <span>Showing example community posts because the live feed could not load: {error}</span>
+          <button className="button" onClick={onRetry}>Try again</button>
         </div>
       )}
 
       <div id="posts" aria-live="polite">
         {loading ? (
           <div className="loading">Loading the community feed…</div>
-        ) : error ? (
+        ) : error && !usingExamples ? (
           <div className="empty">
-            <h2>Could''t load the feed</h2>
+            <h2>Couldn't load the feed</h2>
             <p>{error}</p>
             <button className="button" onClick={onRetry}>Try again</button>
           </div>
