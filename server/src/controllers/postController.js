@@ -1,37 +1,198 @@
 import Post from "../models/Post.js";
+import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
+import { isUploadedImagePath } from "../uploadPath.js";
+
+const PAGE_SIZE = 5;
+const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
+
+function validCommunity(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return COMMUNITY_SLUGS.has(normalized) ? normalized : "general";
+}
+
+function domainFor(post) {
+  if (!post.url) return "Discussion";
+  try {
+    return new URL(post.url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Discussion";
+  }
+}
+
+function trendingScore(post) {
+  const ageHours = (Date.now() - post.createdAt.getTime()) / 3600000;
+  return post.voteScore * Math.pow(2, -Math.max(0, ageHours) / 24);
+}
+
+async function enrichPosts(posts, userId) {
+  const ids = posts.map((p) => p._id);
+  const [commentCounts, myVotes] = await Promise.all([
+    Comment.aggregate([
+      { $match: { post: { $in: ids }, isRemoved: false } },
+      { $group: { _id: "$post", count: { $sum: 1 } } },
+    ]),
+    userId ? Vote.find({ user: userId, targetType: "Post", targetId: { $in: ids } }) : [],
+  ]);
+
+  const countById = new Map(commentCounts.map((c) => [c._id.toString(), c.count]));
+  const voteById = new Map(myVotes.map((v) => [v.targetId.toString(), v.value]));
+
+  return posts.map((post) => ({
+    ...post.toObject(),
+    domain: domainFor(post),
+    commentCount: countById.get(post._id.toString()) || 0,
+    myVote: voteById.get(post._id.toString()) || 0,
+  }));
+}
 
 export async function listPosts(req, res) {
-  const { topic, sort = "new" } = req.query;
+  const { sort = "trending", q = "", offset = 0, topic = "" } = req.query;
+  const parsedOffset = Math.max(0, Number(offset) || 0);
   const filter = { isRemoved: false };
-  if (topic) filter.topic = topic;
 
-  const sortOption = sort === "top" ? { voteScore: -1, createdAt: -1 } : { createdAt: -1 };
-  const posts = await Post.find(filter).sort(sortOption).populate("author", "username");
-  res.json(posts);
+  if (typeof topic === "string" && topic.trim()) {
+    filter.topic = topic.trim().toLowerCase();
+  }
+
+  let posts = await Post.find(filter).populate("author", "username");
+
+  if (q) {
+    const needle = q.toLowerCase();
+    posts = posts.filter((p) =>
+      `${p.title} ${p.body} ${p.topic} ${p.author?.username}`.toLowerCase().includes(needle)
+    );
+  }
+
+  if (sort === "week") {
+    const weekAgo = Date.now() - 7 * 24 * 3600000;
+    posts = posts.filter((p) => p.createdAt.getTime() >= weekAgo);
+  }
+
+  posts.sort((a, b) => {
+    if (sort === "latest") return b.createdAt - a.createdAt;
+    if (sort === "week") return b.voteScore - a.voteScore;
+    return trendingScore(b) - trendingScore(a);
+  });
+
+  const total = posts.length;
+  const page = posts.slice(parsedOffset, parsedOffset + PAGE_SIZE);
+  const enriched = await enrichPosts(page, req.user?.id);
+
+  res.json({ posts: enriched, hasMore: parsedOffset + PAGE_SIZE < total, total });
 }
 
 export async function getPost(req, res) {
   const post = await Post.findById(req.params.id).populate("author", "username");
   if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
-  res.json(post);
+
+  const [enriched] = await enrichPosts([post], req.user?.id);
+  res.json({ post: enriched });
 }
 
 export async function createPost(req, res) {
-  const { title, type, body, url, topic } = req.body;
-  if (!title || !type || !topic) {
-    return res.status(400).json({ message: "title, type, and topic are required" });
+  const { title, url, body, imageUrl, topic } = req.body;
+
+  if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
+    return res.status(400).json({ message: "Title must be 5-180 characters" });
+  }
+  const text = typeof body === "string" ? body.trim() : "";
+  if (text.length > 5000) {
+    return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
   }
 
-  const post = await Post.create({ author: req.user.id, title, type, body, url, topic });
-  res.status(201).json(post);
+  let link = "";
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("bad protocol");
+      link = parsed.href;
+    } catch {
+      return res.status(400).json({ message: "Enter a valid http or https link" });
+    }
+  }
+
+  if (imageUrl && !isUploadedImagePath(imageUrl)) {
+    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  }
+
+  const post = await Post.create({
+    author: req.user.id,
+    title: title.trim(),
+    type: link ? "link" : "text",
+    body: text,
+    url: link,
+    imageUrl: imageUrl || "",
+    topic: validCommunity(topic),
+  });
+  await post.populate("author", "username");
+
+  const [enriched] = await enrichPosts([post], req.user.id);
+  res.status(201).json(enriched);
+}
+
+export async function updatePost(req, res) {
+  const post = await Post.findById(req.params.id);
+  if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
+  if (post.author.toString() !== req.user.id) {
+    return res.status(403).json({ message: "You can only edit your own posts" });
+  }
+
+  const { title, url, body, imageUrl, topic } = req.body;
+
+  if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
+    return res.status(400).json({ message: "Title must be 5-180 characters" });
+  }
+  const text = typeof body === "string" ? body.trim() : "";
+  if (text.length > 5000) {
+    return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
+  }
+
+  let link = "";
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("bad protocol");
+      link = parsed.href;
+    } catch {
+      return res.status(400).json({ message: "Enter a valid http or https link" });
+    }
+  }
+
+  if (imageUrl && !isUploadedImagePath(imageUrl)) {
+    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  }
+
+  post.title = title.trim();
+  post.type = link ? "link" : "text";
+  post.body = text;
+  post.url = link;
+  post.imageUrl = imageUrl || "";
+  if (topic !== undefined) post.topic = validCommunity(topic);
+  await post.save();
+  await post.populate("author", "username");
+
+  const [enriched] = await enrichPosts([post], req.user.id);
+  res.json(enriched);
+}
+
+export async function deletePost(req, res) {
+  const post = await Post.findById(req.params.id);
+  if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
+  if (post.author.toString() !== req.user.id) {
+    return res.status(403).json({ message: "You can only delete your own posts" });
+  }
+
+  post.isRemoved = true;
+  await post.save();
+  res.json({ ok: true });
 }
 
 export async function votePost(req, res) {
   const { value } = req.body;
   if (![1, -1].includes(value)) return res.status(400).json({ message: "value must be 1 or -1" });
 
-  const post = await Post.findById(req.params.id);
+  const post = await Post.findById(req.params.id).populate("author", "username");
   if (!post || post.isRemoved) return res.status(404).json({ message: "Post not found" });
 
   const existing = await Vote.findOne({ user: req.user.id, targetType: "Post", targetId: post._id });
@@ -50,5 +211,7 @@ export async function votePost(req, res) {
 
   post.voteScore += delta;
   await post.save();
-  res.json({ voteScore: post.voteScore });
+
+  const [enriched] = await enrichPosts([post], req.user.id);
+  res.json({ post: enriched });
 }
