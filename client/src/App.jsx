@@ -104,12 +104,17 @@ function App() {
       setUsingExamples(false);
     } catch (err) {
       if (id === requestId.current) {
-        const examples = getDemoPosts({ topic: activeCommunity, query: debouncedQuery, sort: activeSort });
-        setPosts(examples);
-        setTotal(examples.length);
-        setHasMore(false);
-        setError(err.message);
-        setUsingExamples(true);
+        if (append) {
+          setError(err.message);
+          showToast(`Couldn't load more posts: ${err.message}`);
+        } else {
+          const examples = getDemoPosts({ topic: activeCommunity, query: debouncedQuery, sort: activeSort });
+          setPosts(examples);
+          setTotal(examples.length);
+          setHasMore(false);
+          setError(err.message);
+          setUsingExamples(true);
+        }
       }
     } finally {
       if (id === requestId.current) setLoading(false);
@@ -217,6 +222,10 @@ function App() {
   }
 
   async function handleCopyLink(postId) {
+    if (postId.startsWith("demo-")) {
+      showToast("Copying links is unavailable on example posts.");
+      return;
+    }
     const link = `${location.origin}${location.pathname}#post-${postId}`;
     try {
       if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
