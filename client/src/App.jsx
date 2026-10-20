@@ -21,11 +21,12 @@ import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
+import MyAdsPage from "./pages/MyAdsPage.jsx";
 import { communityBySlug } from "./communities.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "my-ads"];
 const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
@@ -156,7 +157,7 @@ function App() {
       .catch(() => setAds([]));
   }, [view]);
 
-  const showAdmin = view === "admin" && ["admin", "moderator"].includes(user?.role);
+  const showAdmin = view === "admin" && (["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation");
   const sidebarAds = ads.filter((ad) => ad.placement === "sidebar");
   const feedAd = ads.find((ad) => ad.placement === "feed");
 
@@ -276,6 +277,8 @@ function App() {
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
       ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
         <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} />
+      ) : view === "my-ads" && user?.accountType === "advertiser" ? (
+        <MyAdsPage onToast={showToast} />
       ) : view === "privacy" ? (
         <PrivacyPolicyPage />
       ) : view === "terms" ? (

@@ -6,11 +6,16 @@ import {
   createAd,
   updateAd,
   deleteAd,
+  listMyAds,
+  createMyAd,
+  updateMyAd,
+  deleteMyAd,
 } from "../controllers/adController.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireAccountType } from "../middleware/auth.js";
 
 const router = Router();
 const adminOnly = [requireAuth, requireRole("admin")];
+const advertiserOnly = [requireAuth, requireAccountType("advertiser")];
 
 router.get("/", listActiveAds);
 router.post("/:id/click", trackClick);
@@ -19,5 +24,10 @@ router.get("/admin", adminOnly, listAllAds);
 router.post("/admin", adminOnly, createAd);
 router.put("/admin/:id", adminOnly, updateAd);
 router.delete("/admin/:id", adminOnly, deleteAd);
+
+router.get("/mine", advertiserOnly, listMyAds);
+router.post("/mine", advertiserOnly, createMyAd);
+router.put("/mine/:id", advertiserOnly, updateMyAd);
+router.delete("/mine/:id", advertiserOnly, deleteMyAd);
 
 export default router;

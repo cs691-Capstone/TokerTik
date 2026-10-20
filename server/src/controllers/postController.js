@@ -188,6 +188,36 @@ export async function deletePost(req, res) {
   res.json({ ok: true });
 }
 
+const MOD_PAGE_SIZE = 20;
+
+export async function listPostsForModeration(req, res) {
+  const { search = "", offset = 0 } = req.query;
+  if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
+  const parsedOffset = Math.max(0, Number(offset) || 0);
+
+  let posts = await Post.find().populate("author", "username").sort({ createdAt: -1 });
+  if (search) {
+    const needle = search.toLowerCase();
+    posts = posts.filter((p) => `${p.title} ${p.body} ${p.author?.username}`.toLowerCase().includes(needle));
+  }
+
+  const total = posts.length;
+  const page = posts.slice(parsedOffset, parsedOffset + MOD_PAGE_SIZE);
+  res.json({
+    posts: page.map((p) => ({ _id: p._id, title: p.title, body: p.body, author: p.author, isRemoved: p.isRemoved, voteScore: p.voteScore, createdAt: p.createdAt })),
+    hasMore: parsedOffset + MOD_PAGE_SIZE < total,
+    total,
+  });
+}
+
+export async function setPostRemoved(req, res) {
+  const { removed } = req.body;
+  if (typeof removed !== "boolean") return res.status(400).json({ message: "removed must be true or false" });
+  const post = await Post.findByIdAndUpdate(req.params.id, { isRemoved: removed }, { new: true });
+  if (!post) return res.status(404).json({ message: "Post not found" });
+  res.json({ _id: post._id, isRemoved: post.isRemoved });
+}
+
 export async function votePost(req, res) {
   const { value } = req.body;
   if (![1, -1].includes(value)) return res.status(400).json({ message: "value must be 1 or -1" });
