@@ -1,14 +1,17 @@
 import mongoose from "mongoose";
 
+export const ROLES = ["user", "moderator", "admin"];
+export const ACCOUNT_TYPES = ["subscribed_user", "advertiser", "product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
+
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ["user", "moderator", "admin"], default: "user" },
+    role: { type: String, enum: ROLES, default: "user" },
     accountType: {
       type: String,
-      enum: ["subscribed_user", "advertiser", "product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"],
+      enum: ACCOUNT_TYPES,
       default: "subscribed_user",
     },
     isPremium: { type: Boolean, default: false },

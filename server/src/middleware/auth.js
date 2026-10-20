@@ -51,3 +51,15 @@ export function requireAccountType(...types) {
     } catch (err) { next(err); }
   };
 }
+
+export async function requireModerationAccess(req, res, next) {
+  try {
+    const user = req.user ? await User.findById(req.user.id).select("role accountType") : null;
+    if (!user || !(["moderator", "admin"].includes(user.role) || user.accountType === "trust_safety_moderation")) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
+    req.user.role = user.role;
+    req.user.accountType = user.accountType;
+    next();
+  } catch (err) { next(err); }
+}

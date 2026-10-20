@@ -16,7 +16,7 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
           <button className={view === "feed" ? "nav-active" : ""} onClick={() => onView("feed")}>Feed</button>
           <button onClick={() => onInfo("ranking")}>Ranking</button>
           <button onClick={() => onInfo("about")}>About</button>
-          {["admin", "moderator"].includes(user?.role) && (
+          {(["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation") && (
             <button className={view === "admin" ? "nav-active" : ""} onClick={() => onView("admin")}>Admin</button>
           )}
         </nav>
@@ -40,7 +40,7 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
         <div className="account">
           {user ? (
             <>
-              <details className="account-menu"><summary aria-label="Account menu" role="button"><span className="avatar-small">{user.username[0].toUpperCase()}</span> <span>{user.username}{view === "admin" && <small className="account-role">{user.role}</small>}</span> ⌄</summary><div>{!INTERNAL_STAFF.includes(user?.accountType) && (<><button onClick={(e)=>{onView("profile");e.currentTarget.closest("details").open=false;}}>My profile</button><button onClick={(e)=>{onView("settings");e.currentTarget.closest("details").open=false;}}>Settings</button></>)}<button onClick={onLogout}>Log out</button></div></details>
+              <details className="account-menu"><summary aria-label="Account menu" role="button"><span className="avatar-small">{user.username[0].toUpperCase()}</span> <span>{user.username}{view === "admin" && <small className="account-role">{user.role}</small>}</span> ⌄</summary><div>{!INTERNAL_STAFF.includes(user?.accountType) && (<><button onClick={(e)=>{onView("profile");e.currentTarget.closest("details").open=false;}}>My profile</button><button onClick={(e)=>{onView("settings");e.currentTarget.closest("details").open=false;}}>Settings</button></>)}{user?.accountType === "advertiser" && <button onClick={(e)=>{onView("my-ads");e.currentTarget.closest("details").open=false;}}>My ads</button>}<button onClick={onLogout}>Log out</button></div></details>
             </>
           ) : (
             <>
