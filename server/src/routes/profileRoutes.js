@@ -5,6 +5,7 @@ import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
 import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
+import { escapeRegex } from "../regexEscape.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -35,7 +36,7 @@ router.put("/me/saved/:id", requireAuth, wrap(async (req, res) => {
 router.get("/admin/users", requireAuth, requireRole("admin"), wrap(async (req, res) => {
   const { search = "" } = req.query;
   if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
-  const filter = search ? { username: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {};
+  const filter = search ? { username: { $regex: escapeRegex(search), $options: "i" } } : {};
   const users = await User.find(filter).select("username email role accountType createdAt").sort({ createdAt: -1 }).limit(100);
   res.json(users);
 }));

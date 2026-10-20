@@ -107,6 +107,10 @@ dialog label{display:block;font-size:14px;font-weight:600;margin:17px 0 6px}
 dialog input,dialog textarea{display:block;width:100%;border:1px solid #c6d3d1;border-radius:8px;padding:10px 12px;color:var(--ink);background:#fbfdfc}
 dialog textarea{min-height:100px;resize:vertical}
 dialog .submit{margin-top:20px;width:100%}
+.password-field{position:relative}
+.password-field input{padding-right:62px}
+.password-toggle{position:absolute;top:0;right:0;bottom:0;background:none;border:0;padding:0 12px;font-size:13px;font-weight:600;color:var(--green-dark)}
+.password-toggle:hover{color:var(--green)}
 .form-error{color:#a02c33;font-size:14px;min-height:20px;margin:10px 0 0}
 .switch-auth{border:0;background:none;color:var(--green-dark);text-decoration:underline;padding:0}
 .fine{font-size:14px;color:#6d8085}

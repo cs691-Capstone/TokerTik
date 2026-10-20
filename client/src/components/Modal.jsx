@@ -20,10 +20,7 @@ export default function Modal({ open, onClose, children }) {
   }, [onClose]);
 
   function handleBackdropClick(e) {
-    const rect = ref.current.getBoundingClientRect();
-    const inside =
-      e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-    if (!inside) ref.current.close();
+    if (e.target === ref.current) ref.current.close();
   }
 
   return (
