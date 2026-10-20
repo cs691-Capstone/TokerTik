@@ -4,11 +4,11 @@ import User from "../models/User.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
-import { requireAuth, optionalAuth } from "../middleware/auth.js";
+import { requireAuth, optionalAuth, requireAccountType } from "../middleware/auth.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
-router.put("/me", requireAuth, wrap(async (req, res) => {
+router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser"), wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
   for (const [key, max] of [["bio", 240], ["displayName", 60]]) {

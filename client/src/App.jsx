@@ -26,6 +26,7 @@ import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
 const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities"];
+const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
   const [user, setUser] = useState(getStoredUser);
@@ -273,7 +274,7 @@ function App() {
       />
       {view === "profile" ? (
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
-      ) : view === "settings" && user ? (
+      ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
         <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} />
       ) : view === "privacy" ? (
         <PrivacyPolicyPage />

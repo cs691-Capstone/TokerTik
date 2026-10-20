@@ -6,6 +6,11 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ["user", "moderator", "admin"], default: "user" },
+    accountType: {
+      type: String,
+      enum: ["subscribed_user", "advertiser", "product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"],
+      default: "subscribed_user",
+    },
     isPremium: { type: Boolean, default: false },
     bio: { type: String, default: "", maxlength: 240 },
     displayName: { type: String, default: "", maxlength: 60 },
