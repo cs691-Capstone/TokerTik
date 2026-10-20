@@ -84,7 +84,7 @@ export async function listActiveAds(req, res) {
 
   const ads = await Ad.find(filter)
     .sort({ createdAt: -1 })
-    .select("-impressions -clicks -startsAt -endsAt -status -__v");
+    .select("-impressions -clicks -startsAt -endsAt -status -owner -__v");
 
   if (ads.length) {
     await Ad.updateMany({ _id: { $in: ads.map((a) => a._id) } }, { $inc: { impressions: 1 } });
@@ -99,7 +99,44 @@ export async function trackClick(req, res) {
 }
 
 export async function listAllAds(req, res) {
-  res.json(await Ad.find().sort({ createdAt: -1 }));
+  res.json(await Ad.find().sort({ createdAt: -1 }).populate("owner", "username"));
+}
+
+export async function listMyAds(req, res) {
+  res.json(await Ad.find({ owner: req.user.id }).sort({ createdAt: -1 }));
+}
+
+export async function createMyAd(req, res) {
+  let data;
+  try {
+    data = cleanAdInput(req.body, { partial: false });
+  } catch (err) {
+    return badRequest(res, err);
+  }
+  data.status = "pending";
+  data.owner = req.user.id;
+  res.status(201).json(await Ad.create(data));
+}
+
+export async function updateMyAd(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid ad" });
+  let data;
+  try {
+    data = cleanAdInput(req.body, { partial: true });
+  } catch (err) {
+    return badRequest(res, err);
+  }
+  data.status = "pending";
+  const ad = await Ad.findOneAndUpdate({ _id: req.params.id, owner: req.user.id }, data, { new: true });
+  if (!ad) return res.status(404).json({ message: "Ad not found" });
+  res.json(ad);
+}
+
+export async function deleteMyAd(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid ad" });
+  const ad = await Ad.findOneAndDelete({ _id: req.params.id, owner: req.user.id });
+  if (!ad) return res.status(404).json({ message: "Ad not found" });
+  res.json({ ok: true });
 }
 
 export async function createAd(req, res) {

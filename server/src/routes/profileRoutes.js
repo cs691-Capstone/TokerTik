@@ -1,14 +1,14 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import User from "../models/User.js";
+import User, { ROLES, ACCOUNT_TYPES } from "../models/User.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
-import { requireAuth, optionalAuth } from "../middleware/auth.js";
+import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
-router.put("/me", requireAuth, wrap(async (req, res) => {
+router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser"), wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
   for (const [key, max] of [["bio", 240], ["displayName", 60]]) {
@@ -31,6 +31,30 @@ router.put("/me/saved/:id", requireAuth, wrap(async (req, res) => {
   if (typeof req.body.saved !== "boolean") return res.status(400).json({ message: "saved must be true or false" });
   await User.findByIdAndUpdate(req.user.id, req.body.saved ? { $addToSet: { savedPosts: req.params.id } } : { $pull: { savedPosts: req.params.id } });
   res.json({ saved: req.body.saved });
+}));
+router.get("/admin/users", requireAuth, requireRole("admin"), wrap(async (req, res) => {
+  const { search = "" } = req.query;
+  if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
+  const filter = search ? { username: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {};
+  const users = await User.find(filter).select("username email role accountType createdAt").sort({ createdAt: -1 }).limit(100);
+  res.json(users);
+}));
+router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(async (req, res) => {
+  const { role, accountType } = req.body;
+  const update = {};
+  if (role !== undefined) {
+    if (!ROLES.includes(role)) return res.status(400).json({ message: "Invalid role" });
+    if (req.params.username === req.user.username && role !== "admin") return res.status(400).json({ message: "Cannot remove your own admin role" });
+    update.role = role;
+  }
+  if (accountType !== undefined) {
+    if (!ACCOUNT_TYPES.includes(accountType)) return res.status(400).json({ message: "Invalid accountType" });
+    update.accountType = accountType;
+  }
+  if (!Object.keys(update).length) return res.status(400).json({ message: "Nothing to update" });
+  const user = await User.findOneAndUpdate({ username: req.params.username }, update, { new: true }).select("username role accountType");
+  if (!user) return res.status(404).json({ message: "User not found" });
+  res.json(user);
 }));
 router.get("/:username", optionalAuth, wrap(async (req, res) => {
   const user = await User.findOne({ username: req.params.username });

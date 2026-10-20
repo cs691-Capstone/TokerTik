@@ -180,6 +180,8 @@ dialog .submit{margin-top:20px;width:100%}
 .status{font-size:13px;padding:2px 9px;border-radius:99px;font-weight:600}
 .status-active{background:#dbeee7;color:var(--green-dark)}
 .status-paused{background:#f0e6d0;color:#795127}
+.status-pending{background:#f0e6d0;color:#795127}
+.status-rejected{background:#f6dcdd;color:#a02c33}
 @media(max-width:950px){.admin-grid{grid-template-columns:1fr}.sponsored-post{grid-template-columns:27px minmax(0,1fr) auto}}
 @media(max-width:740px){.sponsored-post{grid-template-columns:24px minmax(0,1fr)}.sponsored-post .ad-image{display:none}.ad-icon{width:28px;height:28px}.admin-head{flex-direction:column}}
 

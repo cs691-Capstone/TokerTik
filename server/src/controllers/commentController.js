@@ -32,6 +32,36 @@ export async function createComment(req, res) {
   res.status(201).json(comment);
 }
 
+const MOD_PAGE_SIZE = 20;
+
+export async function listCommentsForModeration(req, res) {
+  const { search = "", offset = 0 } = req.query;
+  if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
+  const parsedOffset = Math.max(0, Number(offset) || 0);
+
+  let comments = await Comment.find().populate("author", "username").populate("post", "title").sort({ createdAt: -1 });
+  if (search) {
+    const needle = search.toLowerCase();
+    comments = comments.filter((c) => `${c.body} ${c.author?.username} ${c.post?.title}`.toLowerCase().includes(needle));
+  }
+
+  const total = comments.length;
+  const page = comments.slice(parsedOffset, parsedOffset + MOD_PAGE_SIZE);
+  res.json({
+    comments: page.map((c) => ({ _id: c._id, body: c.body, author: c.author, post: c.post, isRemoved: c.isRemoved, createdAt: c.createdAt })),
+    hasMore: parsedOffset + MOD_PAGE_SIZE < total,
+    total,
+  });
+}
+
+export async function setCommentRemoved(req, res) {
+  const { removed } = req.body;
+  if (typeof removed !== "boolean") return res.status(400).json({ message: "removed must be true or false" });
+  const comment = await Comment.findByIdAndUpdate(req.params.id, { isRemoved: removed }, { new: true });
+  if (!comment) return res.status(404).json({ message: "Comment not found" });
+  res.json({ _id: comment._id, isRemoved: comment.isRemoved });
+}
+
 export async function voteComment(req, res) {
   const { value } = req.body;
   if (![1, -1].includes(value)) return res.status(400).json({ message: "value must be 1 or -1" });
