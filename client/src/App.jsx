@@ -14,6 +14,8 @@ import ShareModalContent from "./components/ShareModalContent.jsx";
 import DetailModalContent from "./components/DetailModalContent.jsx";
 import ReportModalContent from "./components/ReportModalContent.jsx";
 import InfoModalContent from "./components/InfoModalContent.jsx";
+import ForgotPasswordModalContent from "./components/ForgotPasswordModalContent.jsx";
+import ResetPasswordModalContent from "./components/ResetPasswordModalContent.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
@@ -136,6 +138,10 @@ function App() {
     if (/^#post-[a-f\d]{24}$/i.test(location.hash)) {
       setModal({ type: "detail", id: location.hash.slice(6) });
     }
+    const resetMatch = location.hash.match(/^#reset-password\/(.+)$/);
+    if (resetMatch) {
+      setModal({ type: "reset-password", token: decodeURIComponent(resetMatch[1]) });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -173,6 +179,19 @@ function App() {
     closeModal();
     load(false);
     showToast(mode === "signup" ? "Welcome to tokertik. Your account is ready." : "You're logged in.");
+  }
+
+  function openForgotPassword() {
+    setModal({ type: "forgot" });
+  }
+
+  async function handleForgotSubmit(email) {
+    await api.post("/auth/forgot-password", { email });
+  }
+
+  async function handleResetSubmit(token, password) {
+    await api.post("/auth/reset-password", { token, password });
+    showToast("Password updated. Log in with your new password.");
   }
 
   function handleLogout() {
@@ -332,8 +351,10 @@ function App() {
 
       <Modal open={modal !== null} onClose={closeModal}>
         {modal?.type === "auth" && (
-          <AuthModalContent mode={modal.mode} onSubmit={handleAuthSubmit} onSwitch={openAuth} />
+          <AuthModalContent mode={modal.mode} onSubmit={handleAuthSubmit} onSwitch={openAuth} onForgot={openForgotPassword} />
         )}
+        {modal?.type === "forgot" && <ForgotPasswordModalContent onSubmit={handleForgotSubmit} onBack={() => openAuth("login")} />}
+        {modal?.type === "reset-password" && <ResetPasswordModalContent onSubmit={(password) => handleResetSubmit(modal.token, password)} />}
         {modal?.type === "share" && <ShareModalContent onSubmit={handleShareSubmit} />}
         {modal?.type === "detail" && (
           <DetailModalContent

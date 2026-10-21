@@ -1,7 +1,11 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import User from "../models/User.js";
 import { escapeRegex } from "../regexEscape.js";
+import { sendPasswordResetEmail } from "../mailer.js";
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 function signToken(user) {
   return jwt.sign(
@@ -57,4 +61,49 @@ export async function login(req, res) {
   if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
   res.json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType } });
+}
+
+export async function forgotPassword(req, res) {
+  const { email } = req.body;
+  if (typeof email !== "string" || !email) {
+    return res.status(400).json({ message: "email is required" });
+  }
+
+  const user = await User.findOne({ email: email.toLowerCase() });
+  if (user) {
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    user.resetTokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    user.resetTokenExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+    await user.save();
+
+    const resetUrl = `${process.env.CLIENT_URL}/#reset-password/${rawToken}`;
+    try {
+      await sendPasswordResetEmail(user.email, resetUrl);
+    } catch (err) {
+      console.error("Failed to send password reset email", err);
+    }
+  }
+
+  res.json({ message: "If that email is registered, a reset link has been sent." });
+}
+
+export async function resetPassword(req, res) {
+  const { token, password } = req.body;
+  if (typeof token !== "string" || !token || typeof password !== "string") {
+    return res.status(400).json({ message: "token and password are required" });
+  }
+  if (password.length < 10 || password.length > 72) {
+    return res.status(400).json({ message: "Use a password of 10–72 characters" });
+  }
+
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const user = await User.findOne({ resetTokenHash: tokenHash, resetTokenExpires: { $gt: new Date() } });
+  if (!user) return res.status(400).json({ message: "This reset link is invalid or has expired" });
+
+  user.passwordHash = await bcrypt.hash(password, 10);
+  user.resetTokenHash = null;
+  user.resetTokenExpires = null;
+  await user.save();
+
+  res.json({ ok: true });
 }

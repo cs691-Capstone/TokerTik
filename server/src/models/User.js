@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema(
     savedPosts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Post" }],
     showComments: { type: Boolean, default: true },
     showVotes: { type: Boolean, default: false },
+    resetTokenHash: { type: String, default: null },
+    resetTokenExpires: { type: Date, default: null },
   },
   { timestamps: true }
 );
