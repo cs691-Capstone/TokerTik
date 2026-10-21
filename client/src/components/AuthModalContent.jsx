@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
+export default function AuthModalContent({ mode, onSubmit, onSwitch, onForgot }) {
   const signup = mode === "signup";
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -70,6 +70,11 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
+        {!signup && (
+          <p className="fine">
+            <button type="button" className="switch-auth" onClick={onForgot}>Forgot password?</button>
+          </p>
+        )}
         <div className="form-error" role="alert">{error}</div>
         <button className="button green submit" disabled={submitting}>
           {signup ? "Create account" : "Log in"}
