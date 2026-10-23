@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
 import { COMMUNITIES } from "../communities.js";
 
-export default function CommunitiesPage({ onSelect }) {
+export default function CommunitiesPage({ onSelect, user }) {
+  const canSearch = user?.accountType !== "advertiser";
   const [search, setSearch] = useState("");
   const visible = useMemo(() => {
+    if (!canSearch) return COMMUNITIES;
     const needle = search.trim().toLowerCase();
     if (!needle) return COMMUNITIES;
     return COMMUNITIES.filter((community) =>
       `${community.name} ${community.description}`.toLowerCase().includes(needle)
     );
-  }, [search]);
+  }, [search, canSearch]);
 
   return (
     <section className="communities-page" aria-labelledby="communities-title">
@@ -19,11 +21,13 @@ export default function CommunitiesPage({ onSelect }) {
           <h1 id="communities-title">Browse communities</h1>
           <p>Find a conversation that interests you. Every community uses the same transparent, vote-based ranking.</p>
         </div>
-        <label className="community-search">
-          <span className="sr-only">Search communities</span>
-          <span aria-hidden="true">⌕</span>
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search communities" />
-        </label>
+        {canSearch && (
+          <label className="community-search">
+            <span className="sr-only">Search communities</span>
+            <span aria-hidden="true">⌕</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search communities" />
+          </label>
+        )}
       </div>
 
       {visible.length ? (
