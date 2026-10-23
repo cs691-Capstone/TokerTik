@@ -56,9 +56,9 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch, onForgot })
             name="password"
             type={showPassword ? "text" : "password"}
             required
-            {...(signup ? { minLength: 8, maxLength: 128 } : {})}
+            {...(signup ? { minLength: 10, maxLength: 72 } : {})}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder={signup ? "At least 8 characters" : "Password"}
+            placeholder={signup ? "At least 10 characters" : "Password"}
           />
           <button
             type="button"

@@ -24,6 +24,9 @@ export async function register(req, res) {
   ) {
     return res.status(400).json({ message: "username, email, and password are required" });
   }
+  if (password.length < 10 || password.length > 72) {
+    return res.status(400).json({ message: "Use a password of 10–72 characters" });
+  }
 
   const existing = await User.findOne({
     $or: [
