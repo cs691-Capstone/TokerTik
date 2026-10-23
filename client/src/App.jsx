@@ -307,7 +307,7 @@ function App() {
       ) : view === "communities" ? (
         <main className="browse-layout">
           <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
-          <CommunitiesPage onSelect={openCommunity} />
+          <CommunitiesPage onSelect={openCommunity} user={user} />
         </main>
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />

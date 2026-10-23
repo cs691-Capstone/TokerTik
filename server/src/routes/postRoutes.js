@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { listPosts, getPost, createPost, updatePost, deletePost, votePost, listPostsForModeration, setPostRemoved } from "../controllers/postController.js";
 import { listCommentsForPost, createComment, voteComment, listCommentsForModeration, setCommentRemoved } from "../controllers/commentController.js";
-import { requireAuth, optionalAuth, requireModerationAccess } from "../middleware/auth.js";
+import { requireAuth, optionalAuth, requireModerationAccess, requireAccountType } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -11,9 +11,9 @@ router.put("/admin/:id/remove", requireAuth, requireModerationAccess, setPostRem
 router.get("/admin/comments", requireAuth, requireModerationAccess, listCommentsForModeration);
 router.put("/admin/comments/:id/remove", requireAuth, requireModerationAccess, setCommentRemoved);
 router.get("/:id", optionalAuth, getPost);
-router.post("/", requireAuth, createPost);
-router.put("/:id", requireAuth, updatePost);
-router.delete("/:id", requireAuth, deletePost);
+router.post("/", requireAuth, requireAccountType("subscribed_user"), createPost);
+router.put("/:id", requireAuth, requireAccountType("subscribed_user"), updatePost);
+router.delete("/:id", requireAuth, requireAccountType("subscribed_user"), deletePost);
 router.post("/:id/vote", requireAuth, votePost);
 
 router.get("/:postId/comments", optionalAuth, listCommentsForPost);
