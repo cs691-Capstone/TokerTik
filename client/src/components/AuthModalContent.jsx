@@ -64,7 +64,6 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch, onForgot })
             type="button"
             className="password-toggle"
             aria-pressed={showPassword}
-            aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((v) => !v)}
           >
             {showPassword ? "Hide" : "Show"}
