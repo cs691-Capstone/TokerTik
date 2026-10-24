@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listPosts, getPost, createPost, updatePost, deletePost, votePost, listPostsForModeration, setPostRemoved } from "../controllers/postController.js";
+import { listPosts, getPost, createPost, updatePost, deletePost, votePost, listPostsForModeration, setPostRemoved, listCommunityActivity } from "../controllers/postController.js";
 import { listCommentsForPost, createComment, voteComment, listCommentsForModeration, setCommentRemoved } from "../controllers/commentController.js";
 import { requireAuth, optionalAuth, requireModerationAccess, requireAccountType } from "../middleware/auth.js";
 
@@ -10,6 +10,7 @@ router.get("/admin/all", requireAuth, requireModerationAccess, listPostsForModer
 router.put("/admin/:id/remove", requireAuth, requireModerationAccess, setPostRemoved);
 router.get("/admin/comments", requireAuth, requireModerationAccess, listCommentsForModeration);
 router.put("/admin/comments/:id/remove", requireAuth, requireModerationAccess, setCommentRemoved);
+router.get("/community-counts", listCommunityActivity);
 router.get("/:id", optionalAuth, getPost);
 router.post("/", requireAuth, requireAccountType("subscribed_user"), createPost);
 router.put("/:id", requireAuth, requireAccountType("subscribed_user"), updatePost);
