@@ -18,12 +18,18 @@ router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser
       user[key] = req.body[key].trim();
     }
   }
-  for (const key of ["showComments", "showVotes"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
   if (req.body.password) {
     if (typeof req.body.password !== "string" || req.body.password.length < 10 || req.body.password.length > 72) return res.status(400).json({ message: "Use a password of 10–72 characters" });
     if (!await bcrypt.compare(String(req.body.currentPassword || ""), user.passwordHash)) return res.status(403).json({ message: "Current password is incorrect" });
     user.passwordHash = await bcrypt.hash(req.body.password, 10);
   }
+  await user.save();
+  res.json({ ok: true });
+}));
+router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  for (const key of ["showComments", "showVotes", "profileVisible"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
   await user.save();
   res.json({ ok: true });
 }));
@@ -61,10 +67,12 @@ router.get("/:username", optionalAuth, wrap(async (req, res) => {
   const user = await User.findOne({ username: req.params.username });
   if (!user) return res.status(404).json({ message: "Profile not found" });
   const own = req.user?.id === String(user._id);
+  const canView = own || user.profileVisible || ["moderator", "admin"].includes(req.user?.role) || req.user?.accountType === "trust_safety_moderation";
+  if (!canView) return res.status(404).json({ message: "Profile not found" });
   const posts = await Post.find({ author: user._id, isRemoved: false }).sort({ createdAt: -1 }).lean();
   const comments = (own || user.showComments) ? await Comment.find({ author: user._id, isRemoved: false }).populate("post", "title isRemoved").sort({ createdAt: -1 }).lean() : [];
   const reports = own ? await Report.find({ reporter: user._id }).populate("targetId", "title body username isRemoved").sort({ createdAt: -1 }).lean() : [];
   const saved = own ? await Post.find({ _id: { $in: user.savedPosts }, isRemoved: false }).sort({ createdAt: -1 }).lean() : [];
-  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, ...(own ? { email: user.email, role: user.role } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
+  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, profileVisible: user.profileVisible, ...(own ? { email: user.email, role: user.role } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
 }));
 export default router;
