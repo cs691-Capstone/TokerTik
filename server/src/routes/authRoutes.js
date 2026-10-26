@@ -3,11 +3,12 @@ import { register, login, me, forgotPassword, resetPassword } from "../controlle
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
+const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
-router.post("/register", register);
-router.post("/login", login);
-router.get("/me", requireAuth, me);
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password", resetPassword);
+router.post("/register", wrap(register));
+router.post("/login", wrap(login));
+router.get("/me", requireAuth, wrap(me));
+router.post("/forgot-password", wrap(forgotPassword));
+router.post("/reset-password", wrap(resetPassword));
 
 export default router;
