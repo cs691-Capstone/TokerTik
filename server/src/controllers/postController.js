@@ -188,6 +188,14 @@ export async function deletePost(req, res) {
   res.json({ ok: true });
 }
 
+export async function listCommunityActivity(req, res) {
+  const counts = await Post.aggregate([
+    { $match: { isRemoved: false } },
+    { $group: { _id: "$topic", count: { $sum: 1 } } },
+  ]);
+  res.json(Object.fromEntries(counts.map((c) => [c._id, c.count])));
+}
+
 const MOD_PAGE_SIZE = 20;
 
 export async function listPostsForModeration(req, res) {
