@@ -18,6 +18,7 @@ const EMPTY_FORM = {
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
+const localMidnightISO = (value) => (value ? new Date(`${value}T00:00:00`).toISOString() : "");
 const STATUS_LABEL = { active: "Live", paused: "Paused", pending: "Pending review", rejected: "Rejected" };
 
 function formFromAd(ad) {
@@ -91,8 +92,9 @@ export default function AdminAds({ onToast }) {
     setSaving(true);
     setFormError("");
     try {
-      if (editingId === "new") await api.post("/ads/admin", form);
-      else await api.put(`/ads/admin/${editingId}`, form);
+      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt) };
+      if (editingId === "new") await api.post("/ads/admin", payload);
+      else await api.put(`/ads/admin/${editingId}`, payload);
       setEditingId(null);
       await load();
       onToast(editingId === "new" ? "Ad created." : "Ad updated.");
