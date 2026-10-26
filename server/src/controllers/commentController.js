@@ -1,4 +1,5 @@
 import Comment from "../models/Comment.js";
+import Post from "../models/Post.js";
 import Vote from "../models/Vote.js";
 
 async function enrichComments(comments, userId) {
@@ -22,6 +23,10 @@ export async function listCommentsForPost(req, res) {
 export async function createComment(req, res) {
   const { body, parentComment } = req.body;
   if (!body) return res.status(400).json({ message: "body is required" });
+
+  if (!await Post.exists({ _id: req.params.postId, isRemoved: false })) {
+    return res.status(404).json({ message: "Post not found" });
+  }
 
   const comment = await Comment.create({
     post: req.params.postId,
