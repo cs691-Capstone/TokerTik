@@ -278,6 +278,20 @@ function App() {
     navigate("communities");
   }
 
+  async function handleJoinCommunity(slug, joined) {
+    await api.put(`/profiles/me/communities/${slug}`, { joined });
+    setUser((prev) => {
+      const next = {
+        ...prev,
+        joinedCommunities: joined
+          ? [...new Set([...(prev.joinedCommunities || []), slug])]
+          : (prev.joinedCommunities || []).filter((s) => s !== slug),
+      };
+      setSession(getToken(), next);
+      return next;
+    });
+  }
+
   return (
     <>
       <IconSprite />
@@ -306,8 +320,8 @@ function App() {
         <CookieNoticePage />
       ) : view === "communities" ? (
         <main className="browse-layout">
-          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
-          <CommunitiesPage onSelect={openCommunity} user={user} />
+          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
+          <CommunitiesPage onSelect={openCommunity} user={user} onJoin={handleJoinCommunity} />
         </main>
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
@@ -316,10 +330,10 @@ function App() {
       ) : (
         <>
       {activeCommunity ? (
-        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div><button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
+        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div>{user && ["subscribed_user", "advertiser"].includes(user.accountType) && <button className="button" onClick={() => handleJoinCommunity(activeCommunity, !(user.joinedCommunities || []).includes(activeCommunity))}>{(user.joinedCommunities || []).includes(activeCommunity) ? "Leave" : "Join"}</button>}<button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
       ) : <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />}
       <main className="layout">
-        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
+        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
         <Feed
           sort={sort}
           onChangeSort={setSort}
