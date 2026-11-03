@@ -9,6 +9,7 @@ import { escapeRegex } from "../regexEscape.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
 router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser"), wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
@@ -32,6 +33,12 @@ router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wr
   for (const key of ["showComments", "showVotes", "profileVisible"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
   await user.save();
   res.json({ ok: true });
+}));
+router.put("/me/communities/:slug", requireAuth, requireAccountType("subscribed_user", "advertiser"), wrap(async (req, res) => {
+  if (!COMMUNITY_SLUGS.has(req.params.slug)) return res.status(404).json({ message: "Community not found" });
+  if (typeof req.body.joined !== "boolean") return res.status(400).json({ message: "joined must be true or false" });
+  await User.findByIdAndUpdate(req.user.id, req.body.joined ? { $addToSet: { joinedCommunities: req.params.slug } } : { $pull: { joinedCommunities: req.params.slug } });
+  res.json({ joined: req.body.joined });
 }));
 router.put("/me/saved/:id", requireAuth, wrap(async (req, res) => {
   if (!/^[a-f\d]{24}$/i.test(req.params.id) || !await Post.exists({ _id: req.params.id, isRemoved: false })) return res.status(404).json({ message: "Post not found" });

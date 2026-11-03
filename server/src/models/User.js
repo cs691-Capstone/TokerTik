@@ -18,6 +18,7 @@ const userSchema = new mongoose.Schema(
     bio: { type: String, default: "", maxlength: 240 },
     displayName: { type: String, default: "", maxlength: 60 },
     savedPosts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Post" }],
+    joinedCommunities: [{ type: String }],
     showComments: { type: Boolean, default: true },
     showVotes: { type: Boolean, default: false },
     profileVisible: { type: Boolean, default: true },
