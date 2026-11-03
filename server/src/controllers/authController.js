@@ -43,7 +43,9 @@ export async function register(req, res) {
 }
 
 export async function me(req, res) {
-  res.json({ user: req.user });
+  const user = await User.findById(req.user.id).select("username role accountType");
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  res.json({ user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType } });
 }
 
 export async function login(req, res) {
