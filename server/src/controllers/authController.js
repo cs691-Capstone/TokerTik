@@ -39,13 +39,13 @@ export async function register(req, res) {
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await User.create({ username, email, passwordHash });
 
-  res.status(201).json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities } });
+  res.status(201).json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities, defaultSort: user.defaultSort, preferredTopics: user.preferredTopics, hiddenTopics: user.hiddenTopics } });
 }
 
 export async function me(req, res) {
-  const user = await User.findById(req.user.id).select("username role accountType joinedCommunities");
+  const user = await User.findById(req.user.id).select("username role accountType joinedCommunities defaultSort preferredTopics hiddenTopics");
   if (!user) return res.status(404).json({ message: "Account not found" });
-  res.json({ user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities } });
+  res.json({ user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities, defaultSort: user.defaultSort, preferredTopics: user.preferredTopics, hiddenTopics: user.hiddenTopics } });
 }
 
 export async function login(req, res) {
@@ -65,7 +65,7 @@ export async function login(req, res) {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
-  res.json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities } });
+  res.json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities, defaultSort: user.defaultSort, preferredTopics: user.preferredTopics, hiddenTopics: user.hiddenTopics } });
 }
 
 export async function forgotPassword(req, res) {

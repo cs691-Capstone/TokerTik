@@ -39,7 +39,7 @@ function App() {
     window.addEventListener('storage', syncSession);
     return () => window.removeEventListener('storage', syncSession);
   }, []);
-  const [sort, setSort] = useState("trending");
+  const [sort, setSort] = useState(() => getStoredUser()?.defaultSort || "trending");
   const [activeCommunity, setActiveCommunity] = useState(() => location.hash.startsWith("#community/") ? decodeURIComponent(location.hash.slice(11)) : "");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -106,7 +106,10 @@ function App() {
     const id = ++requestId.current;
     try {
       const communityParam = activeCommunity ? `&topic=${encodeURIComponent(activeCommunity)}` : "";
-      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}${communityParam}`);
+      const prefParams = !activeCommunity && user
+        ? `${user.preferredTopics?.length ? `&topics=${encodeURIComponent(user.preferredTopics.join(","))}` : ""}${user.hiddenTopics?.length ? `&hidden=${encodeURIComponent(user.hiddenTopics.join(","))}` : ""}`
+        : "";
+      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}${communityParam}${prefParams}`);
       if (id !== requestId.current) return;
       setPosts((prev) => (append ? [...prev, ...data.posts] : data.posts));
       setHasMore(data.hasMore);
@@ -299,6 +302,16 @@ function App() {
     });
   }
 
+  async function handleSavePreferences(payload) {
+    await api.put("/profiles/me/preferences", payload);
+    setUser((prev) => {
+      const next = { ...prev, ...payload };
+      setSession(getToken(), next);
+      return next;
+    });
+    load();
+  }
+
   return (
     <>
       <IconSprite />
@@ -316,7 +329,7 @@ function App() {
       {view === "profile" ? (
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
       ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
-        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} />
+        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} />
       ) : view === "my-ads" && user?.accountType === "advertiser" ? (
         <MyAdsPage onToast={showToast} />
       ) : view === "privacy" ? (
