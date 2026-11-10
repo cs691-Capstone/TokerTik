@@ -83,7 +83,9 @@ function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onTo
           )}
         </div>
       </div>
-      {item.imageUrl && <img className="profile-thumb" src={assetUrl(item.imageUrl)} alt="" />}
+      {item.imageUrl && (item.mediaType === "video"
+        ? <video className="profile-thumb" src={assetUrl(item.imageUrl)} controls />
+        : <img className="profile-thumb" src={assetUrl(item.imageUrl)} alt="" />)}
     </article>
   );
 }

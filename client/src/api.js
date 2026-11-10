@@ -65,6 +65,28 @@ export function checkImageFile(file) {
   if (file.size > MAX_IMAGE_MB * 1024 * 1024) throw new Error(`Image must be ${MAX_IMAGE_MB} MB or smaller.`);
 }
 
+export const VIDEO_TYPES = "video/mp4,video/webm";
+export const MAX_VIDEO_MB = 25;
+
+export async function uploadVideo(file) {
+  const body = new FormData();
+  body.append("video", file);
+  const token = getToken();
+  const response = await fetch(`${API_BASE}/api/uploads/video`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "Video upload failed.");
+  return data.url;
+}
+
+export function checkVideoFile(file) {
+  if (!VIDEO_TYPES.split(",").includes(file.type)) throw new Error("Choose an MP4 or WebM video.");
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`Video must be ${MAX_VIDEO_MB} MB or smaller.`);
+}
+
 export const api = {
   get: (path) => request(path),
   post: (path, body = {}) => request(path, { method: "POST", body: JSON.stringify(body) }),

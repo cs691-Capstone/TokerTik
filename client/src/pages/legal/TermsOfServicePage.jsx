@@ -35,8 +35,8 @@ const sections = [
     heading: "Your content and recordings",
     body: (
       <>
-        <p>"Your Content" means the text posts, links, comments, and images you submit to Tokertik. You retain ownership of Your Content. By posting it, you grant Tokertik a worldwide, royalty-free license to host, store, display, and distribute it as part of operating the Service.</p>
-        <p>Tokertik does not currently provide any audio or video recording feature, so this section is limited to the text and image content described above.</p>
+        <p>"Your Content" means the text posts, links, comments, images, and videos you submit to Tokertik. You retain ownership of Your Content. By posting it, you grant Tokertik a worldwide, royalty-free license to host, store, display, and distribute it as part of operating the Service.</p>
+        <p>You can upload photos and video files you already have; Tokertik does not provide any in-app camera or microphone recording feature.</p>
       </>
     ),
   },
