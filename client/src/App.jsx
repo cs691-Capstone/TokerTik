@@ -24,13 +24,14 @@ import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
 import SearchUsersPage from "./pages/SearchUsersPage.jsx";
+import HashtagsPage from "./pages/HashtagsPage.jsx";
 import MyAdsPage from "./pages/MyAdsPage.jsx";
 import { communityBySlug } from "./communities.js";
 import { shareLink } from "./share.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "people", "my-ads"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "hashtags", "people", "my-ads"];
 const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
@@ -42,6 +43,7 @@ function App() {
   }, []);
   const [sort, setSort] = useState(() => getStoredUser()?.defaultSort || "trending");
   const [activeCommunity, setActiveCommunity] = useState(() => location.hash.startsWith("#community/") ? decodeURIComponent(location.hash.slice(11)) : "");
+  const [activeHashtag, setActiveHashtag] = useState(() => location.hash.startsWith("#hashtag/") ? decodeURIComponent(location.hash.slice(9)) : "");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [posts, setPosts] = useState([]);
@@ -68,18 +70,30 @@ function App() {
   }
   function openCommunity(slug) {
     setActiveCommunity(slug);
+    setActiveHashtag("");
     setView("feed");
     setQuery("");
     setDebouncedQuery("");
     history.pushState(null, "", `${location.pathname}#community/${encodeURIComponent(slug)}`);
     window.scrollTo(0, 0);
   }
+  function openHashtag(tag) {
+    setModal(null);
+    setActiveHashtag(tag);
+    setActiveCommunity("");
+    setView("feed");
+    setQuery("");
+    setDebouncedQuery("");
+    history.pushState(null, "", `${location.pathname}#hashtag/${encodeURIComponent(tag)}`);
+    window.scrollTo(0, 0);
+  }
   function openHomeFeed() {
     setActiveCommunity("");
+    setActiveHashtag("");
     navigate("feed");
   }
   useEffect(() => {
-    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(hash.slice(1)) ? hash.slice(1) : "feed"); setActiveCommunity(hash.startsWith("#community/") ? decodeURIComponent(hash.slice(11)) : ""); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
+    const sync = () => { const hash = location.hash; setView(hash.startsWith("#profile/") ? "profile" : STATIC_VIEWS.includes(hash.slice(1)) ? hash.slice(1) : "feed"); setActiveCommunity(hash.startsWith("#community/") ? decodeURIComponent(hash.slice(11)) : ""); setActiveHashtag(hash.startsWith("#hashtag/") ? decodeURIComponent(hash.slice(9)) : ""); if(hash.startsWith("#profile/")) setProfileName(decodeURIComponent(hash.slice(9))); };
     window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
     return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
   }, []);
@@ -107,10 +121,11 @@ function App() {
     const id = ++requestId.current;
     try {
       const communityParam = activeCommunity ? `&topic=${encodeURIComponent(activeCommunity)}` : "";
+      const hashtagParam = activeHashtag ? `&hashtag=${encodeURIComponent(activeHashtag)}` : "";
       const prefParams = !activeCommunity && user
         ? `${user.preferredTopics?.length ? `&topics=${encodeURIComponent(user.preferredTopics.join(","))}` : ""}${user.hiddenTopics?.length ? `&hidden=${encodeURIComponent(user.hiddenTopics.join(","))}` : ""}`
         : "";
-      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}${communityParam}${prefParams}`);
+      const data = await api.get(`/posts?sort=${activeSort}&q=${encodeURIComponent(debouncedQuery)}&offset=${offset}${communityParam}${hashtagParam}${prefParams}`);
       if (id !== requestId.current) return;
       setPosts((prev) => (append ? [...prev, ...data.posts] : data.posts));
       setHasMore(data.hasMore);
@@ -164,7 +179,7 @@ function App() {
   useEffect(() => {
     load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, debouncedQuery, activeCommunity]);
+  }, [sort, debouncedQuery, activeCommunity, activeHashtag]);
 
   useEffect(() => {
     if (view !== "feed" || user?.isPremium) { setAds([]); return; }
@@ -266,7 +281,14 @@ function App() {
 
   function openBrowseCommunities() {
     setActiveCommunity("");
+    setActiveHashtag("");
     navigate("communities");
+  }
+
+  function openBrowseHashtags() {
+    setActiveCommunity("");
+    setActiveHashtag("");
+    navigate("hashtags");
   }
 
   async function handleJoinCommunity(slug, joined) {
@@ -327,7 +349,7 @@ function App() {
         onOpenPost={(id) => setModal({ type: "detail", id })}
       />
       {view === "profile" ? (
-        <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
+        <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} onHashtag={openHashtag} />
       ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
         <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} onSaveNotifications={handleSaveNotifications} onSaveSubscription={handleSaveSubscription} />
       ) : view === "my-ads" && user?.accountType === "advertiser" ? (
@@ -343,6 +365,8 @@ function App() {
           <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
           <CommunitiesPage onSelect={openCommunity} user={user} onJoin={handleJoinCommunity} />
         </main>
+      ) : view === "hashtags" ? (
+        <HashtagsPage onSelect={openHashtag} />
       ) : view === "people" ? (
         <SearchUsersPage onSelect={openProfile} />
       ) : showAdmin ? (
@@ -351,7 +375,9 @@ function App() {
         <main className="review-page"><section className="panel"><h1>{user ? "Access restricted" : "Please log in"}</h1><p>{user ? "This page requires a moderator or administrator account." : "Sign in to continue to this page."}</p>{!user && <button className="button green" onClick={() => openAuth("login")}>Log in</button>}</section></main>
       ) : (
         <>
-      {activeCommunity ? (
+      {activeHashtag ? (
+        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">#</span><div><small>HASHTAG</small><h1>#{activeHashtag}</h1><p>Posts tagged with #{activeHashtag}</p></div></div><button className="button" onClick={openBrowseHashtags}>Browse all hashtags</button></section>
+      ) : activeCommunity ? (
         <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div>{user && ["subscribed_user", "advertiser"].includes(user.accountType) && <button className="button" onClick={() => handleJoinCommunity(activeCommunity, !(user.joinedCommunities || []).includes(activeCommunity))}>{(user.joinedCommunities || []).includes(activeCommunity) ? "Leave" : "Join"}</button>}<button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
       ) : <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />}
       <main className="layout">
@@ -377,6 +403,7 @@ function App() {
           onVote={handleVote}
           onReport={handleReport}
           onSharePost={handleShare}
+          onHashtag={openHashtag}
           onLoadMore={() => load(true)}
         />
         <Sidebar ads={sidebarAds} onInfo={(topic) => setModal({ type: "info", topic })} />
@@ -399,6 +426,7 @@ function App() {
             onRequireLogin={() => openAuth("login")}
             onCommentPosted={() => load(false)}
             onSharePost={handleShare}
+            onHashtag={openHashtag}
           />
         )}
         {modal?.type === "report" && <ReportModalContent onSubmit={handleReportSubmit} />}

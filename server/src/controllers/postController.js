@@ -21,6 +21,10 @@ function domainFor(post) {
   }
 }
 
+function extractHashtags(text) {
+  return [...new Set((text.match(/#[a-z0-9_]{2,30}/gi) || []).map((m) => m.slice(1).toLowerCase()))];
+}
+
 function trendingScore(post) {
   const ageHours = (Date.now() - post.createdAt.getTime()) / 3600000;
   return post.voteScore * Math.pow(2, -Math.max(0, ageHours) / 24);
@@ -48,7 +52,7 @@ async function enrichPosts(posts, userId) {
 }
 
 export async function listPosts(req, res) {
-  const { sort = "trending", q = "", offset = 0, topic = "", topics = "", hidden = "" } = req.query;
+  const { sort = "trending", q = "", offset = 0, topic = "", topics = "", hidden = "", hashtag = "" } = req.query;
   const parsedOffset = Math.max(0, Number(offset) || 0);
   const filter = { isRemoved: false };
 
@@ -59,6 +63,10 @@ export async function listPosts(req, res) {
     const exclude = typeof hidden === "string" && hidden ? hidden.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
     if (include.length) filter.topic = { $in: include.filter((t) => !exclude.includes(t)) };
     else if (exclude.length) filter.topic = { $nin: exclude };
+  }
+
+  if (typeof hashtag === "string" && hashtag.trim()) {
+    filter.hashtags = hashtag.trim().toLowerCase();
   }
 
   let posts = await Post.find(filter).populate("author", "username");
@@ -132,6 +140,7 @@ export async function createPost(req, res) {
     url: link,
     imageUrl: imageUrl || "",
     mediaType: imageUrl ? mediaType : "image",
+    hashtags: extractHashtags(`${title.trim()} ${text}`),
     topic: validCommunity(topic),
   });
   await post.populate("author", "username");
@@ -180,6 +189,7 @@ export async function updatePost(req, res) {
   post.url = link;
   post.imageUrl = imageUrl || "";
   post.mediaType = imageUrl ? mediaType : "image";
+  post.hashtags = extractHashtags(`${title.trim()} ${text}`);
   if (topic !== undefined) post.topic = validCommunity(topic);
   await post.save();
   await post.populate("author", "username");
@@ -198,6 +208,17 @@ export async function deletePost(req, res) {
   post.isRemoved = true;
   await post.save();
   res.json({ ok: true });
+}
+
+export async function listTopHashtags(req, res) {
+  const top = await Post.aggregate([
+    { $match: { isRemoved: false } },
+    { $unwind: "$hashtags" },
+    { $group: { _id: "$hashtags", count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+    { $limit: 30 },
+  ]);
+  res.json(top.map((t) => ({ tag: t._id, count: t.count })));
 }
 
 export async function listCommunityActivity(req, res) {
