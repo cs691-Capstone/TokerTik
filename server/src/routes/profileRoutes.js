@@ -86,11 +86,11 @@ router.get("/admin/users", requireAuth, requireRole("admin"), wrap(async (req, r
   const { search = "" } = req.query;
   if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
   const filter = search ? { username: { $regex: escapeRegex(search), $options: "i" } } : {};
-  const users = await User.find(filter).select("username email role accountType createdAt").sort({ createdAt: -1 }).limit(100);
+  const users = await User.find(filter).select("username email role accountType suspended createdAt").sort({ createdAt: -1 }).limit(100);
   res.json(users);
 }));
 router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(async (req, res) => {
-  const { role, accountType } = req.body;
+  const { role, accountType, suspended } = req.body;
   const update = {};
   if (role !== undefined) {
     if (!ROLES.includes(role)) return res.status(400).json({ message: "Invalid role" });
@@ -101,9 +101,17 @@ router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(asy
     if (!ACCOUNT_TYPES.includes(accountType)) return res.status(400).json({ message: "Invalid accountType" });
     update.accountType = accountType;
   }
+  if (suspended !== undefined) {
+    if (typeof suspended !== "boolean") return res.status(400).json({ message: "suspended must be true or false" });
+    if (req.params.username === req.user.username) return res.status(400).json({ message: "Cannot suspend your own account" });
+    update.suspended = suspended;
+    update.suspendedReason = suspended ? (typeof req.body.suspendedReason === "string" ? req.body.suspendedReason.trim().slice(0, 500) : "") : "";
+    update.suspendedAt = suspended ? new Date() : null;
+  }
   if (!Object.keys(update).length) return res.status(400).json({ message: "Nothing to update" });
-  const user = await User.findOneAndUpdate({ username: req.params.username }, update, { new: true }).select("username role accountType");
+  const user = await User.findOneAndUpdate({ username: req.params.username }, update, { new: true }).select("username role accountType suspended suspendedReason");
   if (!user) return res.status(404).json({ message: "User not found" });
+  if (update.suspended === true) await notify(user._id, "security", `Your account was suspended by a moderator: ${update.suspendedReason}`);
   res.json(user);
 }));
 router.get("/search", wrap(async (req, res) => {
