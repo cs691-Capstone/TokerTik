@@ -25,7 +25,10 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
           </button>
         </h2>
         {post.body && <p className="post-body">{post.body}</p>}
-        {post.imageUrl && (
+        {post.imageUrl && post.mediaType === "video" && (
+          <video className="post-image" src={assetUrl(post.imageUrl)} controls preload="metadata" />
+        )}
+        {post.imageUrl && post.mediaType !== "video" && (
           <button className="post-image-link" onClick={() => onOpenDetail(post._id)} aria-label={`Open image post: ${post.title}`}>
             <img className="post-image" src={assetUrl(post.imageUrl)} alt="" loading="lazy" />
           </button>

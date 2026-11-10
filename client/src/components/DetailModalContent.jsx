@@ -75,7 +75,9 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
         Share
       </button>
       {post.body && <p className="detail-body">{post.body}</p>}
-      {post.imageUrl && <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />}
+      {post.imageUrl && (post.mediaType === "video"
+        ? <video className="detail-image" src={assetUrl(post.imageUrl)} controls />
+        : <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />)}
       {post.url && (
         <p>
           <a className="external" href={post.url} target="_blank" rel="noopener noreferrer">

@@ -1,7 +1,7 @@
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
-import { isUploadedImagePath } from "../uploadPath.js";
+import { isUploadedImagePath, isUploadedVideoPath } from "../uploadPath.js";
 import { notify } from "../notify.js";
 
 const PAGE_SIZE = 5;
@@ -118,8 +118,10 @@ export async function createPost(req, res) {
     }
   }
 
-  if (imageUrl && !isUploadedImagePath(imageUrl)) {
-    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  let mediaType = "image";
+  if (imageUrl) {
+    if (isUploadedVideoPath(imageUrl)) mediaType = "video";
+    else if (!isUploadedImagePath(imageUrl)) return res.status(400).json({ message: "Post media must be uploaded through Tokertik" });
   }
 
   const post = await Post.create({
@@ -129,6 +131,7 @@ export async function createPost(req, res) {
     body: text,
     url: link,
     imageUrl: imageUrl || "",
+    mediaType: imageUrl ? mediaType : "image",
     topic: validCommunity(topic),
   });
   await post.populate("author", "username");
@@ -165,8 +168,10 @@ export async function updatePost(req, res) {
     }
   }
 
-  if (imageUrl && !isUploadedImagePath(imageUrl)) {
-    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  let mediaType = "image";
+  if (imageUrl) {
+    if (isUploadedVideoPath(imageUrl)) mediaType = "video";
+    else if (!isUploadedImagePath(imageUrl)) return res.status(400).json({ message: "Post media must be uploaded through Tokertik" });
   }
 
   post.title = title.trim();
@@ -174,6 +179,7 @@ export async function updatePost(req, res) {
   post.body = text;
   post.url = link;
   post.imageUrl = imageUrl || "";
+  post.mediaType = imageUrl ? mediaType : "image";
   if (topic !== undefined) post.topic = validCommunity(topic);
   await post.save();
   await post.populate("author", "username");
