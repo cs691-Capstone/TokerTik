@@ -166,12 +166,12 @@ function App() {
   }, [sort, debouncedQuery, activeCommunity]);
 
   useEffect(() => {
-    if (view !== "feed") return;
+    if (view !== "feed" || user?.isPremium) { setAds([]); return; }
     api
       .get("/ads")
       .then(setAds)
       .catch(() => setAds([]));
-  }, [view]);
+  }, [view, user?.isPremium]);
 
   const showAdmin = view === "admin" && (["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation");
   const sidebarAds = ads.filter((ad) => ad.placement === "sidebar");
@@ -321,6 +321,15 @@ function App() {
     });
   }
 
+  async function handleSaveSubscription(subscribed) {
+    const data = await api.put("/profiles/me/subscription", { subscribed });
+    setUser((prev) => {
+      const next = { ...prev, isPremium: data.isPremium, premiumSince: data.premiumSince };
+      setSession(getToken(), next);
+      return next;
+    });
+  }
+
   return (
     <>
       <IconSprite />
@@ -339,7 +348,7 @@ function App() {
       {view === "profile" ? (
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
       ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
-        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} onSaveNotifications={handleSaveNotifications} />
+        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} onSaveNotifications={handleSaveNotifications} onSaveSubscription={handleSaveSubscription} />
       ) : view === "my-ads" && user?.accountType === "advertiser" ? (
         <MyAdsPage onToast={showToast} />
       ) : view === "privacy" ? (

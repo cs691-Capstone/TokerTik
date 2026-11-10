@@ -38,6 +38,15 @@ router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wr
   await user.save();
   res.json({ ok: true });
 }));
+router.put("/me/subscription", requireAuth, requireAccountType("subscribed_user"), wrap(async (req, res) => {
+  if (typeof req.body.subscribed !== "boolean") return res.status(400).json({ message: "subscribed must be true or false" });
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  user.isPremium = req.body.subscribed;
+  user.premiumSince = req.body.subscribed ? new Date() : null;
+  await user.save();
+  res.json({ isPremium: user.isPremium, premiumSince: user.premiumSince });
+}));
 router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
