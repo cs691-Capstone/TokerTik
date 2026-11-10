@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { COMMUNITIES } from "../communities.js";
 import { api } from "../api.js";
 
-export default function CommunitiesPage({ onSelect, user }) {
+export default function CommunitiesPage({ onSelect, user, onJoin }) {
   const canSearch = user?.accountType !== "advertiser";
+  const canJoin = user && ["subscribed_user", "advertiser"].includes(user.accountType);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("alpha");
   const [counts, setCounts] = useState({});
@@ -61,6 +62,15 @@ export default function CommunitiesPage({ onSelect, user }) {
                 <h2>{community.name}</h2>
                 <p>{community.description}</p>
                 <button onClick={() => onSelect(community.slug)}>Explore community <span aria-hidden="true">→</span></button>
+                {canJoin && (
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => onJoin(community.slug, !(user.joinedCommunities || []).includes(community.slug))}
+                  >
+                    {(user.joinedCommunities || []).includes(community.slug) ? "Leave" : "Join"}
+                  </button>
+                )}
               </div>
             </article>
           ))}

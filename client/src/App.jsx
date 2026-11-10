@@ -23,12 +23,13 @@ import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
+import SearchUsersPage from "./pages/SearchUsersPage.jsx";
 import MyAdsPage from "./pages/MyAdsPage.jsx";
 import { communityBySlug } from "./communities.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "my-ads"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "people", "my-ads"];
 const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
@@ -56,6 +57,12 @@ function App() {
     const hash = next === "profile" ? `#profile/${encodeURIComponent(user.username)}` : next === "feed" ? "" : `#${next}`;
     if (next === "profile") setProfileName(user.username);
     history.pushState(null, "", `${location.pathname}${hash}`);
+    window.scrollTo(0, 0);
+  }
+  function openProfile(username) {
+    setProfileName(username);
+    setView("profile");
+    history.pushState(null, "", `${location.pathname}#profile/${encodeURIComponent(username)}`);
     window.scrollTo(0, 0);
   }
   function openCommunity(slug) {
@@ -278,6 +285,20 @@ function App() {
     navigate("communities");
   }
 
+  async function handleJoinCommunity(slug, joined) {
+    await api.put(`/profiles/me/communities/${slug}`, { joined });
+    setUser((prev) => {
+      const next = {
+        ...prev,
+        joinedCommunities: joined
+          ? [...new Set([...(prev.joinedCommunities || []), slug])]
+          : (prev.joinedCommunities || []).filter((s) => s !== slug),
+      };
+      setSession(getToken(), next);
+      return next;
+    });
+  }
+
   return (
     <>
       <IconSprite />
@@ -306,9 +327,11 @@ function App() {
         <CookieNoticePage />
       ) : view === "communities" ? (
         <main className="browse-layout">
-          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
-          <CommunitiesPage onSelect={openCommunity} user={user} />
+          <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
+          <CommunitiesPage onSelect={openCommunity} user={user} onJoin={handleJoinCommunity} />
         </main>
+      ) : view === "people" ? (
+        <SearchUsersPage onSelect={openProfile} />
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
       ) : ["admin", "settings"].includes(view) ? (
@@ -316,10 +339,10 @@ function App() {
       ) : (
         <>
       {activeCommunity ? (
-        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div><button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
+        <section className="community-banner"><div><span className="community-banner-icon" aria-hidden="true">{communityBySlug(activeCommunity)?.icon || "#"}</span><div><small>COMMUNITY</small><h1>{communityBySlug(activeCommunity)?.name || activeCommunity}</h1><p>{communityBySlug(activeCommunity)?.description || "Community discussions"}</p></div></div>{user && ["subscribed_user", "advertiser"].includes(user.accountType) && <button className="button" onClick={() => handleJoinCommunity(activeCommunity, !(user.joinedCommunities || []).includes(activeCommunity))}>{(user.joinedCommunities || []).includes(activeCommunity) ? "Leave" : "Join"}</button>}<button className="button" onClick={openBrowseCommunities}>Browse all</button></section>
       ) : <Intro user={user} onShare={() => setModal({ type: "share" })} onSignup={() => openAuth("signup")} />}
       <main className="layout">
-        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} />
+        <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
         <Feed
           sort={sort}
           onChangeSort={setSort}
