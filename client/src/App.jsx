@@ -23,12 +23,13 @@ import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
+import SearchUsersPage from "./pages/SearchUsersPage.jsx";
 import MyAdsPage from "./pages/MyAdsPage.jsx";
 import { communityBySlug } from "./communities.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "my-ads"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "people", "my-ads"];
 const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
@@ -56,6 +57,12 @@ function App() {
     const hash = next === "profile" ? `#profile/${encodeURIComponent(user.username)}` : next === "feed" ? "" : `#${next}`;
     if (next === "profile") setProfileName(user.username);
     history.pushState(null, "", `${location.pathname}${hash}`);
+    window.scrollTo(0, 0);
+  }
+  function openProfile(username) {
+    setProfileName(username);
+    setView("profile");
+    history.pushState(null, "", `${location.pathname}#profile/${encodeURIComponent(username)}`);
     window.scrollTo(0, 0);
   }
   function openCommunity(slug) {
@@ -323,6 +330,8 @@ function App() {
           <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />
           <CommunitiesPage onSelect={openCommunity} user={user} onJoin={handleJoinCommunity} />
         </main>
+      ) : view === "people" ? (
+        <SearchUsersPage onSelect={openProfile} />
       ) : showAdmin ? (
         <AdminDashboard key={user.id} user={user} onToast={showToast} query={query} />
       ) : ["admin", "settings"].includes(view) ? (
