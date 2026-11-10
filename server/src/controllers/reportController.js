@@ -1,6 +1,8 @@
 import Report from "../models/Report.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
+import User from "../models/User.js";
+import { notify } from "../notify.js";
 
 export async function createReport(req, res) {
   const { targetType, targetId, reason } = req.body;
@@ -25,14 +27,20 @@ export async function resolveReport(req, res) {
   const { action, resolutionNote } = req.body;
   const report = await Report.findById(req.params.id);
   if (!report) return res.status(404).json({ message: "Report not found" });
-  if (!["remove", "dismiss"].includes(action)) return res.status(400).json({ message: "Choose remove or dismiss" });
+  if (!["remove", "suspend", "dismiss"].includes(action)) return res.status(400).json({ message: "Choose remove, suspend, or dismiss" });
   if (typeof resolutionNote !== "string" || !resolutionNote.trim() || resolutionNote.length > 1000) return res.status(400).json({ message: "A decision reason of 1–1000 characters is required" });
   if (report.status !== "pending") return res.status(409).json({ message: "This report has already been reviewed" });
-  if (action === "remove" && report.targetType === "User") return res.status(400).json({ message: "Account suspension is not supported yet" });
+  if (action === "remove" && report.targetType === "User") return res.status(400).json({ message: "Reported users can only be suspended or dismissed" });
+  if (action === "suspend" && report.targetType !== "User") return res.status(400).json({ message: "Suspension only applies to reported users" });
 
+  let target = null;
   if (action === "remove") {
-    const Model = report.targetType === "Post" ? Post : report.targetType === "Comment" ? Comment : null;
-    if (Model) await Model.findByIdAndUpdate(report.targetId, { isRemoved: true });
+    const Model = report.targetType === "Post" ? Post : Comment;
+    target = await Model.findByIdAndUpdate(report.targetId, { isRemoved: true }, { new: true });
+    report.status = "actioned";
+  } else if (action === "suspend") {
+    target = await User.findByIdAndUpdate(report.targetId, { suspended: true, suspendedReason: resolutionNote, suspendedAt: new Date() }, { new: true });
+    if (!target) return res.status(404).json({ message: "Reported user not found" });
     report.status = "actioned";
   } else {
     report.status = "dismissed";
@@ -41,5 +49,21 @@ export async function resolveReport(req, res) {
   report.resolvedBy = req.user.id;
   report.resolutionNote = resolutionNote;
   await report.save();
+
+  const linkPostId = action === "remove" && target ? (report.targetType === "Post" ? target._id : target.post) : null;
+  if (action === "remove" && target) {
+    await notify(target.author, "content_removed", `Your ${report.targetType.toLowerCase()} was removed by a moderator`, linkPostId);
+  } else if (action === "suspend" && target) {
+    await notify(target._id, "security", `Your account was suspended by a moderator: ${resolutionNote}`);
+  }
+  await notify(
+    report.reporter,
+    "report_resolved",
+    action === "remove" ? "A report you submitted was actioned — the content was removed."
+      : action === "suspend" ? "A report you submitted was actioned — the account was suspended."
+      : "A report you submitted was reviewed and dismissed.",
+    linkPostId
+  );
+
   res.json(report);
 }

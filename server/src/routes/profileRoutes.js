@@ -6,6 +6,7 @@ import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
 import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
 import { escapeRegex } from "../regexEscape.js";
+import { notify } from "../notify.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -19,18 +20,53 @@ router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser
       user[key] = req.body[key].trim();
     }
   }
+  let passwordChanged = false;
   if (req.body.password) {
     if (typeof req.body.password !== "string" || req.body.password.length < 10 || req.body.password.length > 72) return res.status(400).json({ message: "Use a password of 10–72 characters" });
     if (!await bcrypt.compare(String(req.body.currentPassword || ""), user.passwordHash)) return res.status(403).json({ message: "Current password is incorrect" });
     user.passwordHash = await bcrypt.hash(req.body.password, 10);
+    passwordChanged = true;
   }
   await user.save();
+  if (passwordChanged) await notify(user._id, "security", "Your password was changed.");
   res.json({ ok: true });
 }));
 router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
   for (const key of ["showComments", "showVotes", "profileVisible"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
+  await user.save();
+  res.json({ ok: true });
+}));
+router.put("/me/subscription", requireAuth, requireAccountType("subscribed_user"), wrap(async (req, res) => {
+  if (typeof req.body.subscribed !== "boolean") return res.status(400).json({ message: "subscribed must be true or false" });
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  user.isPremium = req.body.subscribed;
+  user.premiumSince = req.body.subscribed ? new Date() : null;
+  await user.save();
+  res.json({ isPremium: user.isPremium, premiumSince: user.premiumSince });
+}));
+router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  for (const key of ["notifyPostReplies", "notifyCommentReplies", "notifyReportDecisions", "notifyContentRemovals"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
+  await user.save();
+  res.json({ ok: true });
+}));
+router.put("/me/preferences", requireAuth, wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  if (req.body.defaultSort !== undefined) {
+    if (!["trending", "latest", "week"].includes(req.body.defaultSort)) return res.status(400).json({ message: "Invalid defaultSort" });
+    user.defaultSort = req.body.defaultSort;
+  }
+  for (const key of ["preferredTopics", "hiddenTopics"]) {
+    if (req.body[key] !== undefined) {
+      if (!Array.isArray(req.body[key]) || !req.body[key].every((t) => COMMUNITY_SLUGS.has(t))) return res.status(400).json({ message: `${key} must be a list of valid community slugs` });
+      user[key] = req.body[key];
+    }
+  }
   await user.save();
   res.json({ ok: true });
 }));
@@ -50,11 +86,11 @@ router.get("/admin/users", requireAuth, requireRole("admin"), wrap(async (req, r
   const { search = "" } = req.query;
   if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
   const filter = search ? { username: { $regex: escapeRegex(search), $options: "i" } } : {};
-  const users = await User.find(filter).select("username email role accountType createdAt").sort({ createdAt: -1 }).limit(100);
+  const users = await User.find(filter).select("username email role accountType suspended createdAt").sort({ createdAt: -1 }).limit(100);
   res.json(users);
 }));
 router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(async (req, res) => {
-  const { role, accountType } = req.body;
+  const { role, accountType, suspended } = req.body;
   const update = {};
   if (role !== undefined) {
     if (!ROLES.includes(role)) return res.status(400).json({ message: "Invalid role" });
@@ -65,9 +101,17 @@ router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(asy
     if (!ACCOUNT_TYPES.includes(accountType)) return res.status(400).json({ message: "Invalid accountType" });
     update.accountType = accountType;
   }
+  if (suspended !== undefined) {
+    if (typeof suspended !== "boolean") return res.status(400).json({ message: "suspended must be true or false" });
+    if (req.params.username === req.user.username) return res.status(400).json({ message: "Cannot suspend your own account" });
+    update.suspended = suspended;
+    update.suspendedReason = suspended ? (typeof req.body.suspendedReason === "string" ? req.body.suspendedReason.trim().slice(0, 500) : "") : "";
+    update.suspendedAt = suspended ? new Date() : null;
+  }
   if (!Object.keys(update).length) return res.status(400).json({ message: "Nothing to update" });
-  const user = await User.findOneAndUpdate({ username: req.params.username }, update, { new: true }).select("username role accountType");
+  const user = await User.findOneAndUpdate({ username: req.params.username }, update, { new: true }).select("username role accountType suspended suspendedReason");
   if (!user) return res.status(404).json({ message: "User not found" });
+  if (update.suspended === true) await notify(user._id, "security", `Your account was suspended by a moderator: ${update.suspendedReason}`);
   res.json(user);
 }));
 router.get("/search", wrap(async (req, res) => {
