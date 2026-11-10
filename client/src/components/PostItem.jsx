@@ -2,7 +2,7 @@ import Icon from "./Icon.jsx";
 import { ago } from "../format.js";
 import { assetUrl } from "../api.js";
 
-export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onCopyLink }) {
+export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onSharePost }) {
   const isDiscussion = post.domain === "Discussion";
 
   return (
@@ -35,9 +35,9 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
             <Icon name="chat" />
             {post.commentCount} comments
           </button>
-          <button onClick={() => onCopyLink(post._id)}>
+          <button onClick={() => onSharePost(post._id, post.title)}>
             <Icon name="link" />
-            Copy link
+            Share
           </button>
           <button onClick={() => onReport(post._id)}>
             <Icon name="flag" />

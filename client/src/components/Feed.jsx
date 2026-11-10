@@ -26,7 +26,7 @@ export default function Feed({
   onOpenDetail,
   onVote,
   onReport,
-  onCopyLink,
+  onSharePost,
   onLoadMore,
 }) {
   function onTabKeyDown(e) {
@@ -95,7 +95,7 @@ export default function Feed({
                 onOpenDetail={onOpenDetail}
                 onVote={onVote}
                 onReport={onReport}
-                onCopyLink={onCopyLink}
+                onSharePost={onSharePost}
               />
               {feedAd && i === Math.min(2, posts.length - 1) && <SponsoredPost ad={feedAd} />}
             </Fragment>

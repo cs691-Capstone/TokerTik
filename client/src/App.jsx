@@ -26,6 +26,7 @@ import CommunitiesPage from "./pages/CommunitiesPage.jsx";
 import SearchUsersPage from "./pages/SearchUsersPage.jsx";
 import MyAdsPage from "./pages/MyAdsPage.jsx";
 import { communityBySlug } from "./communities.js";
+import { shareLink } from "./share.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
@@ -252,35 +253,15 @@ function App() {
     showToast("Report saved for review.");
   }
 
-  async function handleCopyLink(postId) {
+  async function handleShare(postId, title) {
     if (postId.startsWith("demo-")) {
-      showToast("Copying links is unavailable on example posts.");
+      showToast("Sharing is unavailable on example posts.");
       return;
     }
     const link = `${location.origin}${location.pathname}#post-${postId}`;
-    try {
-      if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
-      await navigator.clipboard.writeText(link);
-      showToast("Post link copied.");
-      return;
-    } catch {
-      // Clipboard API needs a secure context (HTTPS/localhost); fall back for plain HTTP.
-    }
-    try {
-      const textarea = document.createElement("textarea");
-      textarea.value = link;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      const copied = document.execCommand("copy");
-      document.body.removeChild(textarea);
-      if (!copied) throw new Error("execCommand failed");
-      showToast("Post link copied.");
-    } catch {
-      showToast(`Copy this link: ${link}`);
-    }
+    const result = await shareLink(link, title);
+    if (result === "copied") showToast("Post link copied.");
+    else if (result === "failed") showToast(`Copy this link: ${link}`);
   }
 
   function openBrowseCommunities() {
@@ -395,7 +376,7 @@ function App() {
           onOpenDetail={(id) => id.startsWith("demo-") ? showToast("This is an example post for the prototype.") : setModal({ type: "detail", id })}
           onVote={handleVote}
           onReport={handleReport}
-          onCopyLink={handleCopyLink}
+          onSharePost={handleShare}
           onLoadMore={() => load(true)}
         />
         <Sidebar ads={sidebarAds} onInfo={(topic) => setModal({ type: "info", topic })} />
@@ -417,6 +398,7 @@ function App() {
             user={user}
             onRequireLogin={() => openAuth("login")}
             onCommentPosted={() => load(false)}
+            onSharePost={handleShare}
           />
         )}
         {modal?.type === "report" && <ReportModalContent onSubmit={handleReportSubmit} />}
