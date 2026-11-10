@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, assetUrl } from "../api.js";
 import AdminIcon from "../components/AdminIcon.jsx";
 import { ago } from "../format.js";
+import { shareLink } from "../share.js";
 
 function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onToast }) {
   const [editing, setEditing] = useState(false);
@@ -23,6 +24,13 @@ function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onTo
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleShare() {
+    const link = `${location.origin}${location.pathname}#post-${item._id}`;
+    const result = await shareLink(link, item.title);
+    if (result === "copied") onToast("Post link copied.");
+    else if (result === "failed") onToast(`Copy this link: ${link}`);
   }
 
   async function handleDelete() {
@@ -65,6 +73,7 @@ function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onTo
         <p>{item.body}</p>
         <div className="post-actions">
           <button onClick={() => onDetail(item._id)}>▢ View discussion</button>
+          <button onClick={handleShare}>↥ Share</button>
           {own && <button onClick={() => onSave(item, !isSaved)}>{isSaved ? "▣ Unsave" : "♧ Save"}</button>}
           {own && (
             <>
@@ -103,7 +112,7 @@ export default function ProfilePage({ username, onSettings, onDetail, onToast })
   return <main className="review-page profile-page">
     <section className="profile-hero panel">
       <div className="landscape"><span className="sun"/><span className="ridge ridge-one"/><span className="ridge ridge-two"/></div>
-      <div className="profile-identity"><div className="avatar">{p.username[0].toUpperCase()}</div><div className="identity-copy"><h1>{p.displayName || p.username} {p.isPremium && <span className="premium-badge">♛ Premium</span>}</h1><p>@{p.username} · {p.bio || "A member of the Tokertik community."}</p><small>▢ Joined {new Date(p.createdAt).toLocaleDateString(undefined,{month:"long",year:"numeric"})} {topics[0] && ` · Most active in ${topics[0]}`}</small></div><div className="profile-buttons"><button className="button" onClick={async () => { try { await navigator.clipboard.writeText(`${location.origin}/#profile/${encodeURIComponent(p.username)}`); onToast("Profile link copied."); } catch { onToast("Unable to copy. Copy the address from your browser."); } }}>↥ Share profile</button>{own && <button className="button dark" onClick={onSettings}>⚙ Edit profile</button>}</div></div>
+      <div className="profile-identity"><div className="avatar">{p.username[0].toUpperCase()}</div><div className="identity-copy"><h1>{p.displayName || p.username} {p.isPremium && <span className="premium-badge">♛ Premium</span>}</h1><p>@{p.username} · {p.bio || "A member of the Tokertik community."}</p><small>▢ Joined {new Date(p.createdAt).toLocaleDateString(undefined,{month:"long",year:"numeric"})} {topics[0] && ` · Most active in ${topics[0]}`}</small></div><div className="profile-buttons"><button className="button" onClick={async () => { const link = `${location.origin}/#profile/${encodeURIComponent(p.username)}`; const result = await shareLink(link, `${p.displayName || p.username} on Tokertik`); if (result === "copied") onToast("Profile link copied."); else if (result === "failed") onToast(`Copy this link: ${link}`); }}>↥ Share profile</button>{own && <button className="button dark" onClick={onSettings}>⚙ Edit profile</button>}</div></div>
       <div className="profile-stats">{[[data.score ?? "Private","Votes received on posts"],[posts.length,"Posts"],[comments.length,"Comments"],...(own ? [[saved.length,"Saved (only you)"]] : [])].map(([value,label])=><div key={label}><strong>{typeof value === "number" ? value.toLocaleString() : value}</strong><span>{label}</span></div>)}</div>
     </section>
     <div className="profile-columns"><section className="panel activity-panel"><div className="activity-toolbar"><div className="section-tabs">{Object.entries(tabs).map(([name,rows])=><button className={tab===name?"active":""} key={name} onClick={()=>{setTab(name);setLimit(5);}}>{name} <small>{rows.length}</small>{["Saved","My reports"].includes(name) && <AdminIcon name="lock"/>}</button>)}</div><label className="sort-label">Sort: <select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest</option><option value="top">Top</option></select></label></div>

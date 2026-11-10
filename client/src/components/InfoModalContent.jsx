@@ -43,7 +43,7 @@ const INFO = {
       <>
         <p><strong>Read:</strong> choose Trending, Latest, or Top this week. Use the search box to find a title, topic, or author.</p>
         <p><strong>Participate:</strong> create an account to vote, share posts, and comment. Click a vote again to undo it.</p>
-        <p><strong>Share:</strong> Copy link creates a direct link to a post.</p>
+        <p><strong>Share:</strong> opens your device's share sheet with a direct link to a post, or copies the link if a share sheet isn't available.</p>
       </>
     ),
   },

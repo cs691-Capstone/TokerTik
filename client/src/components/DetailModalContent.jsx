@@ -3,7 +3,7 @@ import { api, assetUrl } from "../api.js";
 import { ago } from "../format.js";
 import Icon from "./Icon.jsx";
 
-export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted }) {
+export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted, onSharePost }) {
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +70,10 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
       <p className="fine">
         by {post.author?.username} · {ago(post.createdAt)}
       </p>
+      <button className="button" onClick={() => onSharePost(postId, post.title)}>
+        <Icon name="link" />
+        Share
+      </button>
       {post.body && <p className="detail-body">{post.body}</p>}
       {post.imageUrl && <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />}
       {post.url && (
