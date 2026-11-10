@@ -39,6 +39,29 @@ export default function AdminUsers({ onToast }) {
     }
   }
 
+  async function applySuspend(username, suspended, suspendedReason) {
+    const prev = users;
+    setUsers((list) => list.map((u) => (u.username === username ? { ...u, suspended } : u)));
+    try {
+      await api.put(`/profiles/admin/users/${username}`, { suspended, suspendedReason });
+      onToast(suspended ? `${username} has been suspended.` : `${username}'s access has been restored.`);
+    } catch (err) {
+      setUsers(prev);
+      onToast(err.message);
+    }
+  }
+
+  function toggleSuspend(u) {
+    if (u.suspended) {
+      if (!window.confirm(`Restore ${u.username}'s access?`)) return;
+      return applySuspend(u.username, false, "");
+    }
+    const reason = window.prompt("Reason for suspension (the user will see this):");
+    if (reason === null) return;
+    if (!reason.trim()) return onToast("A reason is required to suspend an account.");
+    applySuspend(u.username, true, reason.trim());
+  }
+
   return (
     <section className="admin-users" aria-label="Manage users">
       <div className="admin-head">
@@ -69,6 +92,8 @@ export default function AdminUsers({ onToast }) {
                 <th>Email</th>
                 <th>Role</th>
                 <th>Account type</th>
+                <th>Status</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -85,6 +110,12 @@ export default function AdminUsers({ onToast }) {
                     <select value={u.accountType} onChange={(e) => updateField(u.username, "accountType", e.target.value)}>
                       {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
+                  </td>
+                  <td><span className={`status status-${u.suspended ? "rejected" : "active"}`}>{u.suspended ? "Suspended" : "Active"}</span></td>
+                  <td className="admin-row-actions">
+                    <button className={u.suspended ? "button" : "button danger"} onClick={() => toggleSuspend(u)}>
+                      {u.suspended ? "Unsuspend" : "Suspend"}
+                    </button>
                   </td>
                 </tr>
               ))}

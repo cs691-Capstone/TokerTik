@@ -66,6 +66,8 @@ export async function login(req, res) {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
+  if (user.suspended) return res.status(403).json({ message: `Your account has been suspended${user.suspendedReason ? `: ${user.suspendedReason}` : ""}` });
+
   res.json({ token: signToken(user), user: { id: user._id, username: user.username, role: user.role, accountType: user.accountType, joinedCommunities: user.joinedCommunities, defaultSort: user.defaultSort, preferredTopics: user.preferredTopics, hiddenTopics: user.hiddenTopics, isPremium: user.isPremium, premiumSince: user.premiumSince } });
 }
 
