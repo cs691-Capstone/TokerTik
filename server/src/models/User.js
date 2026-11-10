@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
       default: "subscribed_user",
     },
     isPremium: { type: Boolean, default: false },
+    premiumSince: { type: Date, default: null },
     bio: { type: String, default: "", maxlength: 240 },
     displayName: { type: String, default: "", maxlength: 60 },
     savedPosts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Post" }],
