@@ -14,6 +14,7 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
         {view === "admin" && <span className="admin-badge">ADMIN</span>}
         <nav aria-label="Main navigation">
           <button className={view === "feed" ? "nav-active" : ""} onClick={() => onView("feed")}>Feed</button>
+          <button className={view === "people" ? "nav-active" : ""} onClick={() => onView("people")}>People</button>
           <button onClick={() => onInfo("ranking")}>Ranking</button>
           <button onClick={() => onInfo("about")}>About</button>
           {(["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation") && (

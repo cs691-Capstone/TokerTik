@@ -70,6 +70,15 @@ router.put("/admin/users/:username", requireAuth, requireRole("admin"), wrap(asy
   if (!user) return res.status(404).json({ message: "User not found" });
   res.json(user);
 }));
+router.get("/search", wrap(async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (!q) return res.json([]);
+  const regex = { $regex: escapeRegex(q), $options: "i" };
+  const users = await User.find({ $or: [{ username: regex }, { displayName: regex }] })
+    .select("username displayName isPremium")
+    .limit(20);
+  res.json(users);
+}));
 router.get("/:username", optionalAuth, wrap(async (req, res) => {
   const user = await User.findOne({ username: req.params.username });
   if (!user) return res.status(404).json({ message: "Profile not found" });
