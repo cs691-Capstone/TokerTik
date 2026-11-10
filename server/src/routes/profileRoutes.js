@@ -34,6 +34,22 @@ router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wr
   await user.save();
   res.json({ ok: true });
 }));
+router.put("/me/preferences", requireAuth, wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  if (req.body.defaultSort !== undefined) {
+    if (!["trending", "latest", "week"].includes(req.body.defaultSort)) return res.status(400).json({ message: "Invalid defaultSort" });
+    user.defaultSort = req.body.defaultSort;
+  }
+  for (const key of ["preferredTopics", "hiddenTopics"]) {
+    if (req.body[key] !== undefined) {
+      if (!Array.isArray(req.body[key]) || !req.body[key].every((t) => COMMUNITY_SLUGS.has(t))) return res.status(400).json({ message: `${key} must be a list of valid community slugs` });
+      user[key] = req.body[key];
+    }
+  }
+  await user.save();
+  res.json({ ok: true });
+}));
 router.put("/me/communities/:slug", requireAuth, requireAccountType("subscribed_user", "advertiser"), wrap(async (req, res) => {
   if (!COMMUNITY_SLUGS.has(req.params.slug)) return res.status(404).json({ message: "Community not found" });
   if (typeof req.body.joined !== "boolean") return res.status(400).json({ message: "joined must be true or false" });

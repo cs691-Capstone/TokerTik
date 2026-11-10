@@ -47,12 +47,17 @@ async function enrichPosts(posts, userId) {
 }
 
 export async function listPosts(req, res) {
-  const { sort = "trending", q = "", offset = 0, topic = "" } = req.query;
+  const { sort = "trending", q = "", offset = 0, topic = "", topics = "", hidden = "" } = req.query;
   const parsedOffset = Math.max(0, Number(offset) || 0);
   const filter = { isRemoved: false };
 
   if (typeof topic === "string" && topic.trim()) {
     filter.topic = topic.trim().toLowerCase();
+  } else {
+    const include = typeof topics === "string" && topics ? topics.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+    const exclude = typeof hidden === "string" && hidden ? hidden.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+    if (include.length) filter.topic = { $in: include.filter((t) => !exclude.includes(t)) };
+    else if (exclude.length) filter.topic = { $nin: exclude };
   }
 
   let posts = await Post.find(filter).populate("author", "username");
