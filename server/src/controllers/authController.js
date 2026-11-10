@@ -4,6 +4,7 @@ import crypto from "crypto";
 import User from "../models/User.js";
 import { escapeRegex } from "../regexEscape.js";
 import { sendPasswordResetEmail } from "../mailer.js";
+import { notify } from "../notify.js";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
@@ -109,6 +110,7 @@ export async function resetPassword(req, res) {
   user.resetTokenHash = null;
   user.resetTokenExpires = null;
   await user.save();
+  await notify(user._id, "security", "Your password was reset via the forgot-password link.");
 
   res.json({ ok: true });
 }

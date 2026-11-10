@@ -1,6 +1,7 @@
 import Report from "../models/Report.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
+import { notify } from "../notify.js";
 
 export async function createReport(req, res) {
   const { targetType, targetId, reason } = req.body;
@@ -30,9 +31,10 @@ export async function resolveReport(req, res) {
   if (report.status !== "pending") return res.status(409).json({ message: "This report has already been reviewed" });
   if (action === "remove" && report.targetType === "User") return res.status(400).json({ message: "Account suspension is not supported yet" });
 
+  let target = null;
   if (action === "remove") {
     const Model = report.targetType === "Post" ? Post : report.targetType === "Comment" ? Comment : null;
-    if (Model) await Model.findByIdAndUpdate(report.targetId, { isRemoved: true });
+    if (Model) target = await Model.findByIdAndUpdate(report.targetId, { isRemoved: true }, { new: true });
     report.status = "actioned";
   } else {
     report.status = "dismissed";
@@ -41,5 +43,15 @@ export async function resolveReport(req, res) {
   report.resolvedBy = req.user.id;
   report.resolutionNote = resolutionNote;
   await report.save();
+
+  const linkPostId = target ? (report.targetType === "Post" ? target._id : target.post) : null;
+  if (target) await notify(target.author, "content_removed", `Your ${report.targetType.toLowerCase()} was removed by a moderator`, linkPostId);
+  await notify(
+    report.reporter,
+    "report_resolved",
+    action === "remove" ? "A report you submitted was actioned — the content was removed." : "A report you submitted was reviewed and dismissed.",
+    linkPostId
+  );
+
   res.json(report);
 }

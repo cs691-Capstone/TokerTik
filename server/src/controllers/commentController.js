@@ -1,6 +1,7 @@
 import Comment from "../models/Comment.js";
 import Post from "../models/Post.js";
 import Vote from "../models/Vote.js";
+import { notify } from "../notify.js";
 
 async function enrichComments(comments, userId) {
   if (!userId) return comments.map((c) => ({ ...c.toObject(), myVote: 0 }));
@@ -24,9 +25,12 @@ export async function createComment(req, res) {
   const { body, parentComment } = req.body;
   if (!body) return res.status(400).json({ message: "body is required" });
 
-  if (!await Post.exists({ _id: req.params.postId, isRemoved: false })) {
+  const post = await Post.findOne({ _id: req.params.postId, isRemoved: false });
+  if (!post) {
     return res.status(404).json({ message: "Post not found" });
   }
+
+  const parent = parentComment ? await Comment.findById(parentComment) : null;
 
   const comment = await Comment.create({
     post: req.params.postId,
@@ -34,6 +38,15 @@ export async function createComment(req, res) {
     parentComment: parentComment || null,
     body,
   });
+
+  if (parent) {
+    if (parent.author.toString() !== req.user.id) {
+      await notify(parent.author, "comment_reply", `${req.user.username} replied to your comment`, post._id);
+    }
+  } else if (post.author.toString() !== req.user.id) {
+    await notify(post.author, "post_reply", `${req.user.username} commented on your post "${post.title}"`, post._id);
+  }
+
   res.status(201).json(comment);
 }
 
@@ -64,6 +77,7 @@ export async function setCommentRemoved(req, res) {
   if (typeof removed !== "boolean") return res.status(400).json({ message: "removed must be true or false" });
   const comment = await Comment.findByIdAndUpdate(req.params.id, { isRemoved: removed }, { new: true });
   if (!comment) return res.status(404).json({ message: "Comment not found" });
+  if (removed) await notify(comment.author, "content_removed", "Your comment was removed by a moderator", comment.post);
   res.json({ _id: comment._id, isRemoved: comment.isRemoved });
 }
 

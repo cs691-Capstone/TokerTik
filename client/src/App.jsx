@@ -312,6 +312,15 @@ function App() {
     load();
   }
 
+  async function handleSaveNotifications(payload) {
+    await api.put("/profiles/me/notifications", payload);
+    setUser((prev) => {
+      const next = { ...prev, ...payload };
+      setSession(getToken(), next);
+      return next;
+    });
+  }
+
   return (
     <>
       <IconSprite />
@@ -325,11 +334,12 @@ function App() {
         onAuth={openAuth}
         onLogout={handleLogout}
         onInfo={(topic) => setModal({ type: "info", topic })}
+        onOpenPost={(id) => setModal({ type: "detail", id })}
       />
       {view === "profile" ? (
         <ProfilePage key={`${profileName}-${user?.id || "guest"}`} username={profileName || user?.username} onSettings={() => navigate("settings")} onDetail={(id) => setModal({ type: "detail", id })} onToast={showToast} />
       ) : view === "settings" && user && !INTERNAL_STAFF.includes(user.accountType) ? (
-        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} />
+        <SettingsPage user={user} onToast={showToast} onProfile={() => navigate("profile")} onView={navigate} onSavePreferences={handleSavePreferences} onSaveNotifications={handleSaveNotifications} />
       ) : view === "my-ads" && user?.accountType === "advertiser" ? (
         <MyAdsPage onToast={showToast} />
       ) : view === "privacy" ? (
