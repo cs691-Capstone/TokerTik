@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { api, assetUrl } from "../api.js";
 import { ago } from "../format.js";
 import Icon from "./Icon.jsx";
+import { renderHashtags } from "../hashtags.jsx";
 
-export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted, onSharePost }) {
+export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted, onSharePost, onHashtag }) {
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +75,7 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
         <Icon name="link" />
         Share
       </button>
-      {post.body && <p className="detail-body">{post.body}</p>}
+      {post.body && <p className="detail-body">{renderHashtags(post.body, onHashtag)}</p>}
       {post.imageUrl && (post.mediaType === "video"
         ? <video className="detail-image" src={assetUrl(post.imageUrl)} controls />
         : <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />)}

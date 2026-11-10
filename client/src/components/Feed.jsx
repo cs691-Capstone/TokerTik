@@ -27,6 +27,7 @@ export default function Feed({
   onVote,
   onReport,
   onSharePost,
+  onHashtag,
   onLoadMore,
 }) {
   function onTabKeyDown(e) {
@@ -96,6 +97,7 @@ export default function Feed({
                 onVote={onVote}
                 onReport={onReport}
                 onSharePost={onSharePost}
+                onHashtag={onHashtag}
               />
               {feedAd && i === Math.min(2, posts.length - 1) && <SponsoredPost ad={feedAd} />}
             </Fragment>

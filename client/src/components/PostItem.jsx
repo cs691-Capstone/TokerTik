@@ -1,8 +1,9 @@
 import Icon from "./Icon.jsx";
 import { ago } from "../format.js";
 import { assetUrl } from "../api.js";
+import { renderHashtags } from "../hashtags.jsx";
 
-export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onSharePost }) {
+export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onSharePost, onHashtag }) {
   const isDiscussion = post.domain === "Discussion";
 
   return (
@@ -24,7 +25,7 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
             {!isDiscussion && <Icon name="arrow" />}
           </button>
         </h2>
-        {post.body && <p className="post-body">{post.body}</p>}
+        {post.body && <p className="post-body">{renderHashtags(post.body, onHashtag)}</p>}
         {post.imageUrl && post.mediaType === "video" && (
           <video className="post-image" src={assetUrl(post.imageUrl)} controls preload="metadata" />
         )}

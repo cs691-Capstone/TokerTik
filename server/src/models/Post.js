@@ -9,6 +9,7 @@ const postSchema = new mongoose.Schema(
     url: { type: String },
     imageUrl: { type: String, default: "" },
     mediaType: { type: String, enum: ["image", "video"], default: "image" },
+    hashtags: [{ type: String }],
     topic: { type: String, required: true, trim: true },
     voteScore: { type: Number, default: 0 },
     isRemoved: { type: Boolean, default: false },
