@@ -6,6 +6,7 @@ import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
 import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
 import { escapeRegex } from "../regexEscape.js";
+import { notify } from "../notify.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -19,18 +20,28 @@ router.put("/me", requireAuth, requireAccountType("subscribed_user", "advertiser
       user[key] = req.body[key].trim();
     }
   }
+  let passwordChanged = false;
   if (req.body.password) {
     if (typeof req.body.password !== "string" || req.body.password.length < 10 || req.body.password.length > 72) return res.status(400).json({ message: "Use a password of 10–72 characters" });
     if (!await bcrypt.compare(String(req.body.currentPassword || ""), user.passwordHash)) return res.status(403).json({ message: "Current password is incorrect" });
     user.passwordHash = await bcrypt.hash(req.body.password, 10);
+    passwordChanged = true;
   }
   await user.save();
+  if (passwordChanged) await notify(user._id, "security", "Your password was changed.");
   res.json({ ok: true });
 }));
 router.put("/me/privacy", requireAuth, requireAccountType("subscribed_user"), wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
   for (const key of ["showComments", "showVotes", "profileVisible"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
+  await user.save();
+  res.json({ ok: true });
+}));
+router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  for (const key of ["notifyPostReplies", "notifyCommentReplies", "notifyReportDecisions", "notifyContentRemovals"]) if (typeof req.body[key] === "boolean") user[key] = req.body[key];
   await user.save();
   res.json({ ok: true });
 }));

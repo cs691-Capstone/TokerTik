@@ -2,6 +2,7 @@ import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
 import { isUploadedImagePath } from "../uploadPath.js";
+import { notify } from "../notify.js";
 
 const PAGE_SIZE = 5;
 const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
@@ -228,6 +229,7 @@ export async function setPostRemoved(req, res) {
   if (typeof removed !== "boolean") return res.status(400).json({ message: "removed must be true or false" });
   const post = await Post.findByIdAndUpdate(req.params.id, { isRemoved: removed }, { new: true });
   if (!post) return res.status(404).json({ message: "Post not found" });
+  if (removed) await notify(post.author, "content_removed", "Your post was removed by a moderator", post._id);
   res.json({ _id: post._id, isRemoved: post.isRemoved });
 }
 
