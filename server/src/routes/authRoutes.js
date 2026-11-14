@@ -11,7 +11,7 @@ const authAttempts = new Map();
 
 function rateLimitAuth(req, res, next) {
   const now = Date.now();
-  const key = ${req.ip}:${req.path};
+  const key = req.ip + ":" + req.path;
   const current = authAttempts.get(key);
 
   if (!current || current.expiresAt <= now) {
