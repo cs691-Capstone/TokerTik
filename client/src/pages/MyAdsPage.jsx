@@ -115,6 +115,17 @@ export default function MyAdsPage({ onToast }) {
     }
   }
 
+  async function togglePause(ad) {
+    const paused = ad.status !== "paused";
+    try {
+      await api.put(`/ads/mine/${ad._id}/pause`, { paused });
+      await load();
+      onToast(paused ? "Ad paused." : "Ad resumed.");
+    } catch (err) {
+      onToast(err.message);
+    }
+  }
+
   const input = (name, label, props = {}) => (
     <>
       <label htmlFor={`myad-${name}`}>{label}</label>
@@ -223,6 +234,11 @@ export default function MyAdsPage({ onToast }) {
                   <td>{ad.impressions}</td>
                   <td>{ad.clicks}</td>
                   <td className="admin-row-actions">
+                    {(ad.status === "active" || ad.status === "paused") && (
+                      <button className="button" onClick={() => togglePause(ad)}>
+                        {ad.status === "active" ? "Pause" : "Resume"}
+                      </button>
+                    )}
                     <button className="button" onClick={() => startEdit(ad)}>Edit</button>
                     <button className="button danger" onClick={() => handleDelete(ad)}>Delete</button>
                   </td>

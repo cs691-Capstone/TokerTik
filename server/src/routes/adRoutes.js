@@ -10,6 +10,7 @@ import {
   createMyAd,
   updateMyAd,
   deleteMyAd,
+  setMyAdPaused,
 } from "../controllers/adController.js";
 import { requireAuth, requireRole, requireAccountType } from "../middleware/auth.js";
 
@@ -28,6 +29,7 @@ router.delete("/admin/:id", adminOnly, deleteAd);
 router.get("/mine", advertiserOnly, listMyAds);
 router.post("/mine", advertiserOnly, createMyAd);
 router.put("/mine/:id", advertiserOnly, updateMyAd);
+router.put("/mine/:id/pause", advertiserOnly, setMyAdPaused);
 router.delete("/mine/:id", advertiserOnly, deleteMyAd);
 
 export default router;
