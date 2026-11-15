@@ -4,10 +4,23 @@ import Comment from "../models/Comment.js";
 import User from "../models/User.js";
 import { notify } from "../notify.js";
 
+const REPORT_TARGET_MODELS = { Post, Comment, User };
+
 export async function createReport(req, res) {
   const { targetType, targetId, reason } = req.body;
   if (!["Post", "Comment", "User"].includes(targetType) || !targetId || !reason) {
     return res.status(400).json({ message: "targetType, targetId, and reason are required" });
+  }
+  if (typeof targetId !== "string" || !/^[a-f\d]{24}$/i.test(targetId)) {
+    return res.status(404).json({ message: "Report target not found" });
+  }
+
+  const TargetModel = REPORT_TARGET_MODELS[targetType];
+  const targetFilter = targetType === "User"
+    ? { _id: targetId }
+    : { _id: targetId, isRemoved: false };
+  if (!await TargetModel.exists(targetFilter)) {
+    return res.status(404).json({ message: "Report target not found" });
   }
 
   const report = await Report.create({ reporter: req.user.id, targetType, targetId, reason });
@@ -19,7 +32,11 @@ export async function listReports(req, res) {
   if (!["pending", "dismissed", "actioned", "all"].includes(status)) {
     return res.status(400).json({ message: "Invalid status filter" });
   }
-  const reports = await Report.find(status === "all" ? {} : { status }).sort({ createdAt: 1 }).populate("reporter", "username").populate("targetId", "title body username isRemoved").populate("resolvedBy", "username");
+  const reports = await Report.find(status === "all" ? {} : { status })
+    .sort({ createdAt: 1 })
+    .populate("reporter", "username")
+    .populate("targetId", "title body username isRemoved")
+    .populate("resolvedBy", "username");
   res.json(reports);
 }
 
@@ -50,18 +67,22 @@ export async function resolveReport(req, res) {
   report.resolutionNote = resolutionNote;
   await report.save();
 
-  const linkPostId = action === "remove" && target ? (report.targetType === "Post" ? target._id : target.post) : null;
+  const linkPostId = action === "remove" && target
+    ? (report.targetType === "Post" ? target._id : target.post)
+    : null;
   if (action === "remove" && target) {
-    await notify(target.author, "content_removed", `Your ${report.targetType.toLowerCase()} was removed by a moderator`, linkPostId);
+    await notify(target.author, "content_removed", "Your " + report.targetType.toLowerCase() + " was removed by a moderator", linkPostId);
   } else if (action === "suspend" && target) {
-    await notify(target._id, "security", `Your account was suspended by a moderator: ${resolutionNote}`);
+    await notify(target._id, "security", "Your account was suspended by a moderator: " + resolutionNote);
   }
   await notify(
     report.reporter,
     "report_resolved",
-    action === "remove" ? "A report you submitted was actioned — the content was removed."
-      : action === "suspend" ? "A report you submitted was actioned — the account was suspended."
-      : "A report you submitted was reviewed and dismissed.",
+    action === "remove"
+      ? "A report you submitted was actioned — the content was removed."
+      : action === "suspend"
+        ? "A report you submitted was actioned — the account was suspended."
+        : "A report you submitted was reviewed and dismissed.",
     linkPostId
   );
 
