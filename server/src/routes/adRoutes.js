@@ -12,13 +12,14 @@ import {
   deleteMyAd,
   setMyAdPaused,
 } from "../controllers/adController.js";
-import { requireAuth, requireRole, requireAccountType } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireAccountType, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
+const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 const adminOnly = [requireAuth, requireRole("admin")];
 const advertiserOnly = [requireAuth, requireAccountType("advertiser")];
 
-router.get("/", listActiveAds);
+router.get("/", optionalAuth, wrap(listActiveAds));
 router.post("/:id/click", trackClick);
 
 router.get("/admin", adminOnly, listAllAds);
