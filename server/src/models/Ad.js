@@ -18,6 +18,7 @@ const adSchema = new mongoose.Schema(
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     startsAt: { type: Date, default: null },
     endsAt: { type: Date, default: null },
+    targetTopics: [{ type: String }],
     impressions: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
   },

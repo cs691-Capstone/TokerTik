@@ -3,6 +3,7 @@ import { api, IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
 import AdCard from "../components/AdCard.jsx";
 import SponsoredPost from "../components/SponsoredPost.jsx";
 import AdminIcon from "../components/AdminIcon.jsx";
+import { COMMUNITIES } from "../communities.js";
 
 const EMPTY_FORM = {
   headline: "",
@@ -15,6 +16,7 @@ const EMPTY_FORM = {
   placement: "sidebar",
   startsAt: "",
   endsAt: "",
+  targetTopics: [],
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
@@ -70,6 +72,13 @@ export default function MyAdsPage({ onToast }) {
 
   function setField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
+  }
+
+  function toggleTargetTopic(slug) {
+    setForm((f) => ({
+      ...f,
+      targetTopics: f.targetTopics.includes(slug) ? f.targetTopics.filter((s) => s !== slug) : [...f.targetTopics, slug],
+    }));
   }
 
   async function handleImageFile(e) {
@@ -230,6 +239,15 @@ export default function MyAdsPage({ onToast }) {
                 {select("theme", "Color theme", ["sand", "forest", "ink", "mint"])}
                 {input("startsAt", "Start date (optional)", { type: "date" })}
                 {input("endsAt", "End date (optional)", { type: "date" })}
+                <label>Target audience (optional)</label>
+                <p className="fine">Only shown to people interested in these topics. Leave empty to show to everyone.</p>
+                <div className="settings-chips">
+                  {COMMUNITIES.map((c) => (
+                    <button key={c.slug} type="button" aria-pressed={form.targetTopics.includes(c.slug)} className={form.targetTopics.includes(c.slug) ? "chosen" : ""} onClick={() => toggleTargetTopic(c.slug)}>
+                      {form.targetTopics.includes(c.slug) ? "✓ " : ""}{c.name}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="admin-preview">
                 <h3>Preview</h3>
