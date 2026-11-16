@@ -47,6 +47,34 @@ router.put("/me/subscription", requireAuth, requireAccountType("subscribed_user"
   await user.save();
   res.json({ isPremium: user.isPremium, premiumSince: user.premiumSince });
 }));
+router.put("/me/advertiser", requireAuth, requireAccountType("advertiser"), wrap(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: "Account not found" });
+  if (req.body.companyName !== undefined) {
+    if (typeof req.body.companyName !== "string" || req.body.companyName.length > 120) return res.status(400).json({ message: "companyName must be 120 characters or fewer" });
+    user.companyName = req.body.companyName.trim();
+  }
+  if (req.body.companyWebsite !== undefined) {
+    if (req.body.companyWebsite) {
+      try {
+        const parsed = new URL(req.body.companyWebsite);
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("bad protocol");
+        user.companyWebsite = parsed.href;
+      } catch {
+        return res.status(400).json({ message: "companyWebsite must be a valid http or https URL" });
+      }
+    } else {
+      user.companyWebsite = "";
+    }
+  }
+  if (req.body.billingEmail !== undefined) {
+    const value = typeof req.body.billingEmail === "string" ? req.body.billingEmail.trim() : "";
+    if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return res.status(400).json({ message: "billingEmail must be a valid email address" });
+    user.billingEmail = value;
+  }
+  await user.save();
+  res.json({ ok: true });
+}));
 router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(404).json({ message: "Account not found" });
@@ -133,6 +161,6 @@ router.get("/:username", optionalAuth, wrap(async (req, res) => {
   const comments = (own || user.showComments) ? await Comment.find({ author: user._id, isRemoved: false }).populate("post", "title isRemoved").sort({ createdAt: -1 }).lean() : [];
   const reports = own ? await Report.find({ reporter: user._id }).populate("targetId", "title body username isRemoved").sort({ createdAt: -1 }).lean() : [];
   const saved = own ? await Post.find({ _id: { $in: user.savedPosts }, isRemoved: false }).sort({ createdAt: -1 }).lean() : [];
-  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, profileVisible: user.profileVisible, ...(own ? { email: user.email, role: user.role } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
+  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, profileVisible: user.profileVisible, ...(own ? { email: user.email, role: user.role, companyName: user.companyName, companyWebsite: user.companyWebsite, billingEmail: user.billingEmail } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
 }));
 export default router;
