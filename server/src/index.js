@@ -8,6 +8,7 @@ import postRoutes from "./routes/postRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import adRoutes from "./routes/adRoutes.js";
+import supportRoutes from "./routes/supportRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import { UPLOAD_DIR } from "./controllers/uploadController.js";
 
@@ -23,6 +24,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/ads", adRoutes);
+app.use("/api/support", supportRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use(
   "/uploads",
