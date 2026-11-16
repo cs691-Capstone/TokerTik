@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
 import AdCard from "../components/AdCard.jsx";
 import SponsoredPost from "../components/SponsoredPost.jsx";
+import AdminIcon from "../components/AdminIcon.jsx";
 
 const EMPTY_FORM = {
   headline: "",
@@ -19,6 +20,7 @@ const EMPTY_FORM = {
 const day = (value) => (value ? String(value).slice(0, 10) : "");
 const localMidnightISO = (value) => (value ? new Date(`${value}T00:00:00`).toISOString() : "");
 const STATUS_LABEL = { active: "Live", paused: "Paused", pending: "Pending review", rejected: "Rejected" };
+const ctr = (ad) => (ad.impressions ? (ad.clicks / ad.impressions) * 100 : 0);
 
 function formFromAd(ad) {
   return {
@@ -126,6 +128,29 @@ export default function MyAdsPage({ onToast }) {
     }
   }
 
+  function exportReport() {
+    const rows = ads.map((a) => ({
+      headline: a.headline,
+      sponsor: a.sponsor,
+      placement: a.placement,
+      status: a.status,
+      impressions: a.impressions,
+      clicks: a.clicks,
+      ctr: ctr(a).toFixed(2),
+    }));
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tokertik-ad-performance.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const totalImpressions = ads.reduce((s, a) => s + a.impressions, 0);
+  const totalClicks = ads.reduce((s, a) => s + a.clicks, 0);
+  const overallCtr = totalImpressions ? (totalClicks / totalImpressions) * 100 : 0;
+
   const input = (name, label, props = {}) => (
     <>
       <label htmlFor={`myad-${name}`}>{label}</label>
@@ -151,8 +176,29 @@ export default function MyAdsPage({ onToast }) {
           <h1>My ads</h1>
           <p>Submit an ad for review. New ads and edits go live only after an administrator approves them.</p>
         </div>
-        <button className="button green" onClick={startNew}>New ad</button>
+        <div>
+          {ads.length > 0 && <button className="button" onClick={exportReport}><AdminIcon name="download" /> Download report</button>}
+          <button className="button green" onClick={startNew}>New ad</button>
+        </div>
       </div>
+
+      {ads.length > 0 && (
+        <div className="dashboard-stats">
+          {[
+            ["Campaigns", ads.length, "Total submitted"],
+            ["Impressions", totalImpressions, "Across all campaigns"],
+            ["Clicks", totalClicks, "Across all campaigns"],
+            ["Click-through rate", `${overallCtr.toFixed(2)}%`, "Clicks ÷ impressions"],
+          ].map(([label, value, detail], i) => (
+            <div className={`panel metric metric-${i}`} key={label}>
+              <span>{label}</span>
+              <span className="metric-icon"><AdminIcon name={["megaphone", "pulse", "flag", "clock"][i]} /></span>
+              <strong>{typeof value === "number" ? value.toLocaleString() : value}</strong>
+              <small>{detail}</small>
+            </div>
+          ))}
+        </div>
+      )}
 
       {editingId && (
         <div className="admin-editor card">
@@ -219,6 +265,7 @@ export default function MyAdsPage({ onToast }) {
                 <th>Status</th>
                 <th>Views</th>
                 <th>Clicks</th>
+                <th>CTR</th>
                 <th />
               </tr>
             </thead>
@@ -233,6 +280,7 @@ export default function MyAdsPage({ onToast }) {
                   <td><span className={`status status-${ad.status}`}>{STATUS_LABEL[ad.status] || ad.status}</span></td>
                   <td>{ad.impressions}</td>
                   <td>{ad.clicks}</td>
+                  <td>{ctr(ad).toFixed(1)}%</td>
                   <td className="admin-row-actions">
                     {(ad.status === "active" || ad.status === "paused") && (
                       <button className="button" onClick={() => togglePause(ad)}>
