@@ -19,6 +19,8 @@ const adSchema = new mongoose.Schema(
     startsAt: { type: Date, default: null },
     endsAt: { type: Date, default: null },
     targetTopics: [{ type: String }],
+    budget: { type: Number, default: null },
+    spend: { type: Number, default: 0 },
     impressions: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
   },

@@ -17,6 +17,7 @@ const EMPTY_FORM = {
   startsAt: "",
   endsAt: "",
   targetTopics: [],
+  budget: "",
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
@@ -102,7 +103,7 @@ export default function MyAdsPage({ onToast }) {
     setSaving(true);
     setFormError("");
     try {
-      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt) };
+      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt), budget: form.budget !== "" ? Number(form.budget) : null };
       if (editingId === "new") await api.post("/ads/mine", payload);
       else await api.put(`/ads/mine/${editingId}`, payload);
       setEditingId(null);
@@ -239,6 +240,8 @@ export default function MyAdsPage({ onToast }) {
                 {select("theme", "Color theme", ["sand", "forest", "ink", "mint"])}
                 {input("startsAt", "Start date (optional)", { type: "date" })}
                 {input("endsAt", "End date (optional)", { type: "date" })}
+                {input("budget", "Budget in USD (optional)", { type: "number", min: "1", step: "0.01", placeholder: "Unlimited" })}
+                <p className="fine">Pauses the campaign automatically once fully spent ($0.01 per view).</p>
                 <label>Target audience (optional)</label>
                 <p className="fine">Only shown to people interested in these topics. Leave empty to show to everyone.</p>
                 <div className="settings-chips">
@@ -281,6 +284,7 @@ export default function MyAdsPage({ onToast }) {
                 <th>Ad</th>
                 <th>Placement</th>
                 <th>Status</th>
+                <th>Budget</th>
                 <th>Views</th>
                 <th>Clicks</th>
                 <th>CTR</th>
@@ -296,6 +300,7 @@ export default function MyAdsPage({ onToast }) {
                   </td>
                   <td>{ad.placement}</td>
                   <td><span className={`status status-${ad.status}`}>{STATUS_LABEL[ad.status] || ad.status}</span></td>
+                  <td>{ad.budget != null ? `$${ad.spend.toFixed(2)} / $${ad.budget.toFixed(2)}` : "Unlimited"}</td>
                   <td>{ad.impressions}</td>
                   <td>{ad.clicks}</td>
                   <td>{ctr(ad).toFixed(1)}%</td>
