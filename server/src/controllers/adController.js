@@ -139,6 +139,22 @@ export async function deleteMyAd(req, res) {
   res.json({ ok: true });
 }
 
+export async function setMyAdPaused(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid ad" });
+  const { paused } = req.body;
+  if (typeof paused !== "boolean") return res.status(400).json({ message: "paused must be true or false" });
+
+  const ad = await Ad.findOne({ _id: req.params.id, owner: req.user.id });
+  if (!ad) return res.status(404).json({ message: "Ad not found" });
+  if (!["active", "paused"].includes(ad.status)) {
+    return res.status(400).json({ message: "Only live or paused ads can be paused or resumed" });
+  }
+
+  ad.status = paused ? "paused" : "active";
+  await ad.save();
+  res.json(ad);
+}
+
 export async function createAd(req, res) {
   let data;
   try {
