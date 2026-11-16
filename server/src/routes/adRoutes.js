@@ -15,6 +15,7 @@ import {
 import { requireAuth, requireRole, requireAccountType, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
+const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 const adminOnly = [requireAuth, requireRole("admin")];
 const advertiserOnly = [requireAuth, requireAccountType("advertiser")];
 
