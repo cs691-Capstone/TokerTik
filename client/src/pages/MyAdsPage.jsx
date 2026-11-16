@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api, IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
 import AdCard from "../components/AdCard.jsx";
 import SponsoredPost from "../components/SponsoredPost.jsx";
+import AdminIcon from "../components/AdminIcon.jsx";
+import { COMMUNITIES } from "../communities.js";
 
 const EMPTY_FORM = {
   headline: "",
@@ -14,11 +16,14 @@ const EMPTY_FORM = {
   placement: "sidebar",
   startsAt: "",
   endsAt: "",
+  targetTopics: [],
+  budget: "",
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
 const localMidnightISO = (value) => (value ? new Date(`${value}T00:00:00`).toISOString() : "");
 const STATUS_LABEL = { active: "Live", paused: "Paused", pending: "Pending review", rejected: "Rejected" };
+const ctr = (ad) => (ad.impressions ? (ad.clicks / ad.impressions) * 100 : 0);
 
 function formFromAd(ad) {
   return {
@@ -70,6 +75,13 @@ export default function MyAdsPage({ onToast }) {
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
+  function toggleTargetTopic(slug) {
+    setForm((f) => ({
+      ...f,
+      targetTopics: f.targetTopics.includes(slug) ? f.targetTopics.filter((s) => s !== slug) : [...f.targetTopics, slug],
+    }));
+  }
+
   async function handleImageFile(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -91,7 +103,7 @@ export default function MyAdsPage({ onToast }) {
     setSaving(true);
     setFormError("");
     try {
-      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt) };
+      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt), budget: form.budget !== "" ? Number(form.budget) : null };
       if (editingId === "new") await api.post("/ads/mine", payload);
       else await api.put(`/ads/mine/${editingId}`, payload);
       setEditingId(null);
@@ -114,6 +126,40 @@ export default function MyAdsPage({ onToast }) {
       onToast(err.message);
     }
   }
+
+  async function togglePause(ad) {
+    const paused = ad.status !== "paused";
+    try {
+      await api.put(`/ads/mine/${ad._id}/pause`, { paused });
+      await load();
+      onToast(paused ? "Ad paused." : "Ad resumed.");
+    } catch (err) {
+      onToast(err.message);
+    }
+  }
+
+  function exportReport() {
+    const rows = ads.map((a) => ({
+      headline: a.headline,
+      sponsor: a.sponsor,
+      placement: a.placement,
+      status: a.status,
+      impressions: a.impressions,
+      clicks: a.clicks,
+      ctr: ctr(a).toFixed(2),
+    }));
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tokertik-ad-performance.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const totalImpressions = ads.reduce((s, a) => s + a.impressions, 0);
+  const totalClicks = ads.reduce((s, a) => s + a.clicks, 0);
+  const overallCtr = totalImpressions ? (totalClicks / totalImpressions) * 100 : 0;
 
   const input = (name, label, props = {}) => (
     <>
@@ -140,8 +186,29 @@ export default function MyAdsPage({ onToast }) {
           <h1>My ads</h1>
           <p>Submit an ad for review. New ads and edits go live only after an administrator approves them.</p>
         </div>
-        <button className="button green" onClick={startNew}>New ad</button>
+        <div>
+          {ads.length > 0 && <button className="button" onClick={exportReport}><AdminIcon name="download" /> Download report</button>}
+          <button className="button green" onClick={startNew}>New ad</button>
+        </div>
       </div>
+
+      {ads.length > 0 && (
+        <div className="dashboard-stats">
+          {[
+            ["Campaigns", ads.length, "Total submitted"],
+            ["Impressions", totalImpressions, "Across all campaigns"],
+            ["Clicks", totalClicks, "Across all campaigns"],
+            ["Click-through rate", `${overallCtr.toFixed(2)}%`, "Clicks ÷ impressions"],
+          ].map(([label, value, detail], i) => (
+            <div className={`panel metric metric-${i}`} key={label}>
+              <span>{label}</span>
+              <span className="metric-icon"><AdminIcon name={["megaphone", "pulse", "flag", "clock"][i]} /></span>
+              <strong>{typeof value === "number" ? value.toLocaleString() : value}</strong>
+              <small>{detail}</small>
+            </div>
+          ))}
+        </div>
+      )}
 
       {editingId && (
         <div className="admin-editor card">
@@ -173,6 +240,17 @@ export default function MyAdsPage({ onToast }) {
                 {select("theme", "Color theme", ["sand", "forest", "ink", "mint"])}
                 {input("startsAt", "Start date (optional)", { type: "date" })}
                 {input("endsAt", "End date (optional)", { type: "date" })}
+                {input("budget", "Budget in USD (optional)", { type: "number", min: "1", step: "0.01", placeholder: "Unlimited" })}
+                <p className="fine">Pauses the campaign automatically once fully spent ($0.01 per view).</p>
+                <label>Target audience (optional)</label>
+                <p className="fine">Only shown to people interested in these topics. Leave empty to show to everyone.</p>
+                <div className="settings-chips">
+                  {COMMUNITIES.map((c) => (
+                    <button key={c.slug} type="button" aria-pressed={form.targetTopics.includes(c.slug)} className={form.targetTopics.includes(c.slug) ? "chosen" : ""} onClick={() => toggleTargetTopic(c.slug)}>
+                      {form.targetTopics.includes(c.slug) ? "✓ " : ""}{c.name}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="admin-preview">
                 <h3>Preview</h3>
@@ -206,8 +284,10 @@ export default function MyAdsPage({ onToast }) {
                 <th>Ad</th>
                 <th>Placement</th>
                 <th>Status</th>
+                <th>Budget</th>
                 <th>Views</th>
                 <th>Clicks</th>
+                <th>CTR</th>
                 <th />
               </tr>
             </thead>
@@ -220,9 +300,16 @@ export default function MyAdsPage({ onToast }) {
                   </td>
                   <td>{ad.placement}</td>
                   <td><span className={`status status-${ad.status}`}>{STATUS_LABEL[ad.status] || ad.status}</span></td>
+                  <td>{ad.budget != null ? `$${ad.spend.toFixed(2)} / $${ad.budget.toFixed(2)}` : "Unlimited"}</td>
                   <td>{ad.impressions}</td>
                   <td>{ad.clicks}</td>
+                  <td>{ctr(ad).toFixed(1)}%</td>
                   <td className="admin-row-actions">
+                    {(ad.status === "active" || ad.status === "paused") && (
+                      <button className="button" onClick={() => togglePause(ad)}>
+                        {ad.status === "active" ? "Pause" : "Resume"}
+                      </button>
+                    )}
                     <button className="button" onClick={() => startEdit(ad)}>Edit</button>
                     <button className="button danger" onClick={() => handleDelete(ad)}>Delete</button>
                   </td>
