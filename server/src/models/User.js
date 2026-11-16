@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
     suspended: { type: Boolean, default: false },
     suspendedReason: { type: String, default: "" },
     suspendedAt: { type: Date, default: null },
+    warnings: [{
+      reason: { type: String, default: "" },
+      moderator: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      createdAt: { type: Date, default: Date.now },
+    }],
     companyName: { type: String, default: "", maxlength: 120 },
     companyWebsite: { type: String, default: "" },
     billingEmail: { type: String, default: "" },
