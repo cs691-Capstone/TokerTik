@@ -2,9 +2,11 @@ import mongoose from "mongoose";
 import Ad, { AD_THEMES, AD_PLACEMENTS, AD_STATUSES } from "../models/Ad.js";
 import User from "../models/User.js";
 import { isUploadedImagePath } from "../uploadPath.js";
+import { notify } from "../notify.js";
 
 const TEXT_LIMITS = { headline: 90, body: 240, ctaText: 30, sponsor: 60 };
 const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
+const COST_PER_IMPRESSION = 0.01;
 
 function httpUrl(value, label, { required }) {
   if (value === undefined || value === null || value === "") {
@@ -59,6 +61,14 @@ function cleanAdInput(input, { partial }) {
     }
     out.targetTopics = input.targetTopics;
   }
+  if (has("budget")) {
+    if (input.budget === null || input.budget === "") out.budget = null;
+    else {
+      const num = Number(input.budget);
+      if (!Number.isFinite(num) || num <= 0) throw new Error("budget must be a positive number");
+      out.budget = num;
+    }
+  }
 
   if (!partial) {
     if (!out.headline) throw new Error("headline is required");
@@ -90,18 +100,30 @@ export async function listActiveAds(req, res) {
   };
   if (placement) filter.placement = placement;
 
-  let ads = await Ad.find(filter)
-    .sort({ createdAt: -1 })
-    .select("-impressions -clicks -startsAt -endsAt -status -owner -__v");
+  let ads = await Ad.find(filter).sort({ createdAt: -1 });
 
   const viewer = req.user ? await User.findById(req.user.id).select("preferredTopics") : null;
   const viewerTopics = viewer?.preferredTopics || [];
   ads = ads.filter((ad) => !ad.targetTopics.length || ad.targetTopics.some((t) => viewerTopics.includes(t)));
 
   if (ads.length) {
-    await Ad.updateMany({ _id: { $in: ads.map((a) => a._id) } }, { $inc: { impressions: 1 } });
+    await Promise.all(ads.map(async (ad) => {
+      const update = { $inc: { impressions: 1 } };
+      if (ad.budget != null) {
+        update.$inc.spend = COST_PER_IMPRESSION;
+        if (ad.spend + COST_PER_IMPRESSION >= ad.budget) {
+          update.$set = { status: "paused" };
+          await notify(ad.owner, "ad_paused", `Your ad "${ad.headline}" has used its full budget and has been paused.`);
+        }
+      }
+      await Ad.updateOne({ _id: ad._id }, update);
+    }));
   }
-  res.json(ads);
+
+  res.json(ads.map((ad) => {
+    const { impressions, clicks, startsAt, endsAt, status, owner, budget, spend, __v, ...rest } = ad.toObject();
+    return rest;
+  }));
 }
 
 export async function trackClick(req, res) {
