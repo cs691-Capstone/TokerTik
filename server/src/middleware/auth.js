@@ -73,3 +73,13 @@ export async function requireModerationAccess(req, res, next) {
     next();
   } catch (err) { next(err); }
 }
+
+export async function requireSupportAccess(req, res, next) {
+  try {
+    const user = req.user ? await User.findById(req.user.id).select("role accountType") : null;
+    if (!user || !(user.role === "admin" || user.accountType === "customer_support")) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
+    next();
+  } catch (err) { next(err); }
+}
