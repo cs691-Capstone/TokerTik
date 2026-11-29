@@ -11,6 +11,43 @@ const NOTIF_ROWS = [
   { key: "notifyContentRemovals", label: "Warnings or removals on my content" },
 ];
 
+function ModerationAlertSettings() {
+  const [threshold, setThreshold] = useState("");
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    api.getModerationThreshold().then(({ threshold }) => {
+      setThreshold(String(threshold));
+      setReady(true);
+    }).catch(error => setMessage(error.message));
+  }, []);
+
+  async function saveThreshold() {
+    setSaving(true);
+    try {
+      await api.saveModerationThreshold(Number(threshold));
+      setMessage("Moderation threshold saved.");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const valid = threshold.trim() !== "" && Number(threshold) >= 0 && Number(threshold) <= 1;
+  return <section className="panel">
+    <h2>Moderation alerts</h2>
+    <p>New posts above this score enter the moderation queue as automated reports.</p>
+    <label>Report threshold (0 to 1) <input type="number" min="0" max="1" step="any"
+      value={threshold} disabled={!ready || saving} onChange={event => setThreshold(event.target.value)} /></label>
+    <button type="button" className="button" disabled={!ready || saving || !valid}
+      onClick={saveThreshold}>Save moderation threshold</button>
+    {message && <p role="status">{message}</p>}
+  </section>;
+}
+
 export default function SettingsPage({ user, onToast, onProfile, onView, onSavePreferences, onSaveNotifications, onSaveSubscription }) {
   const [profile,setProfile]=useState(null);
   const [form,setForm]=useState({});
@@ -64,6 +101,7 @@ export default function SettingsPage({ user, onToast, onProfile, onView, onSaveP
     <section id="premium" className="panel"><h2><span className="settings-section-icon"><AdminIcon name="crown"/></span>Premium</h2><p className="fine">Your plan and billing.</p><div className="settings-grid billing-grid"><div className="premium-panel method-box"><h3>♛ Premium <span className="plan-pill">{user.isPremium?"Active":"Not subscribed"}</span></h3><p>{user.isPremium?`Member since ${new Date(user.premiumSince).toLocaleDateString()}.`:"Upgrade for an ad-free experience."}</p><ul><li>No ads anywhere on Tokertik</li><li>Custom themes, including dark mode</li><li>Saved topic filter sets</li></ul>{user.accountType==="subscribed_user"?<button type="button" className="button save-privacy" disabled={subSaving} onClick={toggleSubscription}>{subSaving?"Saving…":user.isPremium?"Cancel plan":"Upgrade to Premium"}</button>:<p className="settings-callout">ⓘ Premium subscriptions are available for Subscribed User accounts.</p>}</div><div className="method-box billing-card"><h3>Billing</h3><div><span>Payment method</span><strong>No payment connected</strong></div><div><span>Last payment</span><strong>—</strong></div><div><span>Receipts</span><button type="button" className="text-button" onClick={previewOnly}>View history</button></div><footer><button type="button" className="button" onClick={previewOnly}>Update payment</button></footer></div></div><p className="settings-callout">♧ No payment is collected. Premium status is real and removes ads from your feed; payment-method details above are a design preview only.</p></section>
     <section id="company" className="panel"><h2><span className="settings-section-icon"><AdminIcon name="megaphone"/></span>Company profile</h2><p className="fine">Shown to Tokertik staff reviewing your ad campaigns.</p>{user.accountType==="advertiser"?<><div className="settings-grid"><label>Company name<input value={form.companyName||""} maxLength={120} onChange={e=>field("companyName",e.target.value)}/></label><label>Website<input type="url" placeholder="https://" value={form.companyWebsite||""} onChange={e=>field("companyWebsite",e.target.value)}/></label><label>Billing contact email<input type="email" value={form.billingEmail||""} onChange={e=>field("billingEmail",e.target.value)}/></label></div><div className="settings-actions"><button type="button" className="button save-privacy" disabled={saving} onClick={saveCompanyProfile}>{saving?"Saving…":"Save company profile"}</button></div></>:<p className="settings-callout">ⓘ Company profile is available for Advertiser accounts.</p>}</section>
     <section id="delete" className="panel delete-panel"><div><h2><span className="settings-section-icon"><AdminIcon name="trash"/></span>Delete account</h2><p>Permanently removes your account, posts, comments, and votes. This can’t be undone.</p></div><button type="button" className="button delete-button" onClick={()=>onToast('Design preview only. Account deletion is not connected; your account has not been changed.')}>Delete my account</button></section><section id="support" className="panel support-panel"><h2><span className="settings-section-icon"><AdminIcon name="help"/></span>Help and support</h2><p className="fine">Submit a request and a member of our support team will respond here.</p><div className="settings-grid"><label>Subject<input value={supportForm.subject} maxLength={120} onChange={e=>setSupportForm(f=>({...f,subject:e.target.value}))}/></label><label>Message<textarea value={supportForm.message} maxLength={2000} onChange={e=>setSupportForm(f=>({...f,message:e.target.value}))}/></label></div>{supportError && <div className="form-error" role="alert">{supportError}</div>}<div className="settings-actions"><button type="button" className="button save-privacy" disabled={supportSaving||!supportForm.subject.trim()||!supportForm.message.trim()} onClick={submitSupportRequest}>{supportSaving?"Sending…":"Submit request"}</button></div><h4>Your requests</h4>{!supportRequests.length && <p className="fine">You haven't submitted any requests yet.</p>}{supportRequests.map(r=><article className="profile-report" key={r._id}><span className={`status status-${r.status}`}>{r.status}</span><h3>{r.subject}</h3><p>{r.message}</p>{r.status==="resolved" && <p className="fine">Response: {r.response}</p>}<small>{ago(r.createdAt)}</small></article>)}<button type="button" className="button" onClick={onProfile}>Back to profile</button></section>
+    {user.role === "admin" && <ModerationAlertSettings />}
   </form></main>;
 }
 
