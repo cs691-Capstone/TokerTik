@@ -89,7 +89,7 @@ export async function resolveReport(req, res) {
   } else if (action === "warn" && warnedUserId) {
     await notify(warnedUserId, "warning", "You received a warning from a moderator: " + resolutionNote, linkPostId);
   }
-  await notify(
+  if (report.reporter) await notify(
     report.reporter,
     "report_resolved",
     action === "remove"

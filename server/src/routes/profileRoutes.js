@@ -7,6 +7,7 @@ import Report from "../models/Report.js";
 import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
 import { escapeRegex } from "../regexEscape.js";
 import { notify } from "../notify.js";
+import { readModerationThreshold, saveModerationThreshold } from "../moderationSettings.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -74,6 +75,17 @@ router.put("/me/advertiser", requireAuth, requireAccountType("advertiser"), wrap
   }
   await user.save();
   res.json({ ok: true });
+}));
+router.get("/me/notifications/moderation", requireAuth, requireRole("admin"), wrap(async (_req, res) => {
+  res.json({ threshold: await readModerationThreshold() });
+}));
+router.put("/me/notifications/moderation", requireAuth, requireRole("admin"), wrap(async (req, res) => {
+  const { threshold } = req.body;
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+    return res.status(400).json({ message: "Threshold must be a number from 0 to 1" });
+  }
+  await saveModerationThreshold(threshold);
+  res.json({ threshold });
 }));
 router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
   const user = await User.findById(req.user.id);

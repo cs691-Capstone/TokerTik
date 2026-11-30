@@ -2,7 +2,12 @@ import mongoose from "mongoose";
 
 const reportSchema = new mongoose.Schema(
   {
-    reporter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    source: { type: String, enum: ["user", "automated"], default: "user" },
+    reporter: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required() { return this.source !== "automated"; },
+    },
     targetType: { type: String, enum: ["Post", "Comment", "User"], required: true },
     targetId: { type: mongoose.Schema.Types.ObjectId, required: true, refPath: "targetType" },
     reason: { type: String, required: true },
