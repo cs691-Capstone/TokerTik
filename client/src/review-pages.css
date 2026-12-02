@@ -46,3 +46,4 @@
 .notif-row:last-child{border-bottom:0}
 .notif-row.unread{font-weight:700;color:var(--ink);background:#f1f7f4}
 .notif-empty{padding:14px 10px;font-size:12px;color:#87948e;text-align:center}
+.violation-list{margin:6px 0 0;padding-left:16px}
