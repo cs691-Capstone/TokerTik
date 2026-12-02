@@ -89,7 +89,7 @@ export async function resolveReport(req, res) {
   } else if (action === "warn" && warnedUserId) {
     await notify(warnedUserId, "warning", "You received a warning from a moderator: " + resolutionNote, linkPostId);
   }
-  await notify(
+  if (report.reporter) await notify(
     report.reporter,
     "report_resolved",
     action === "remove"
@@ -103,4 +103,30 @@ export async function resolveReport(req, res) {
   );
 
   res.json(report);
+}
+
+export async function getReportViolationHistory(req, res) {
+  const report = await Report.findById(req.params.id);
+  if (!report) return res.status(404).json({ message: "Report not found" });
+
+  let userId = report.targetId;
+  if (report.targetType !== "User") {
+    const Model = report.targetType === "Post" ? Post : Comment;
+    const content = await Model.findById(report.targetId).select("author");
+    if (!content) return res.status(404).json({ message: "Reported content not found" });
+    userId = content.author;
+  }
+
+  const user = await User.findById(userId)
+    .select("username warnings suspended suspendedReason")
+    .populate("warnings.moderator", "username");
+  if (!user) return res.status(404).json({ message: "User not found" });
+
+  res.json({
+    username: user.username,
+    warningCount: user.warnings.length,
+    warnings: [...user.warnings].reverse().slice(0, 5),
+    suspended: user.suspended,
+    suspendedReason: user.suspendedReason,
+  });
 }

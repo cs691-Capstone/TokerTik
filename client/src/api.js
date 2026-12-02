@@ -88,6 +88,11 @@ export function checkVideoFile(file) {
 }
 
 export const api = {
+  getModerationThreshold: () => request("/profiles/me/notifications/moderation"),
+  saveModerationThreshold: (threshold) => request("/profiles/me/notifications/moderation", {
+    method: "PUT",
+    body: JSON.stringify({ threshold }),
+  }),
   get: (path) => request(path),
   post: (path, body = {}) => request(path, { method: "POST", body: JSON.stringify(body) }),
   put: (path, body = {}) => request(path, { method: "PUT", body: JSON.stringify(body) }),

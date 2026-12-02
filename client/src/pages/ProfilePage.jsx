@@ -5,11 +5,31 @@ import { ago } from "../format.js";
 import { shareLink } from "../share.js";
 import { renderHashtags } from "../hashtags.jsx";
 
-function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onToast, onHashtag }) {
+function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onToast, onHashtag, appeal }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ title: item.title, url: item.url || "", body: item.body || "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [appealing, setAppealing] = useState(false);
+  const [appealReason, setAppealReason] = useState("");
+  const [appealSaving, setAppealSaving] = useState(false);
+  const [appealError, setAppealError] = useState("");
+
+  async function submitAppeal(e) {
+    e.preventDefault();
+    setAppealSaving(true);
+    setAppealError("");
+    try {
+      await api.post("/appeals", { targetType: "Post", targetId: item._id, reason: appealReason.trim() });
+      setAppealing(false);
+      onToast("Appeal submitted.");
+      onChanged();
+    } catch (err) {
+      setAppealError(err.message);
+    } finally {
+      setAppealSaving(false);
+    }
+  }
 
   async function handleSave(e) {
     e.preventDefault();
@@ -43,6 +63,33 @@ function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onTo
     } catch (err) {
       onToast(err.message);
     }
+  }
+
+  if (item.isRemoved) {
+    return (
+      <article className="profile-post profile-post-removed">
+        <div className="profile-post-copy">
+          <div className="fine"><span className="status status-rejected">Removed by a moderator</span> · {ago(item.createdAt)}</div>
+          <h3>{item.title}</h3>
+          <p>{item.body}</p>
+          {appeal ? (
+            <p className="fine">Appeal {appeal.status}{appeal.resolutionNote ? `: ${appeal.resolutionNote}` : ""}</p>
+          ) : appealing ? (
+            <form onSubmit={submitAppeal} className="profile-edit-form">
+              <label htmlFor={`appeal-${item._id}`}>Why should this be restored?</label>
+              <textarea id={`appeal-${item._id}`} required minLength={10} maxLength={1000} value={appealReason} onChange={(e) => setAppealReason(e.target.value)} />
+              <div className="form-error" role="alert">{appealError}</div>
+              <div className="post-actions">
+                <button className="button green" disabled={appealSaving}>Submit appeal</button>
+                <button type="button" className="button" onClick={() => setAppealing(false)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <button className="button" onClick={() => setAppealing(true)}>Appeal removal</button>
+          )}
+        </div>
+      </article>
+    );
   }
 
   if (editing) {
@@ -91,6 +138,61 @@ function ProfilePostCard({ item, own, isSaved, onDetail, onSave, onChanged, onTo
   );
 }
 
+function ProfileCommentCard({ item, appeal, onDetail, onToast, onChanged }) {
+  const [appealing, setAppealing] = useState(false);
+  const [appealReason, setAppealReason] = useState("");
+  const [appealSaving, setAppealSaving] = useState(false);
+  const [appealError, setAppealError] = useState("");
+
+  async function submitAppeal(e) {
+    e.preventDefault();
+    setAppealSaving(true);
+    setAppealError("");
+    try {
+      await api.post("/appeals", { targetType: "Comment", targetId: item._id, reason: appealReason.trim() });
+      setAppealing(false);
+      onToast("Appeal submitted.");
+      onChanged();
+    } catch (err) {
+      setAppealError(err.message);
+    } finally {
+      setAppealSaving(false);
+    }
+  }
+
+  if (item.isRemoved) {
+    return (
+      <article className="profile-report">
+        <span className="status status-rejected">Removed by a moderator</span>
+        <small>Comment on <button className="text-button" onClick={() => onDetail(item.post._id)}>{item.post.title}</button> · {ago(item.createdAt)}</small>
+        <p>{item.body}</p>
+        {appeal ? (
+          <p className="fine">Appeal {appeal.status}{appeal.resolutionNote ? `: ${appeal.resolutionNote}` : ""}</p>
+        ) : appealing ? (
+          <form onSubmit={submitAppeal} className="profile-edit-form">
+            <label htmlFor={`appeal-comment-${item._id}`}>Why should this be restored?</label>
+            <textarea id={`appeal-comment-${item._id}`} required minLength={10} maxLength={1000} value={appealReason} onChange={(e) => setAppealReason(e.target.value)} />
+            <div className="form-error" role="alert">{appealError}</div>
+            <div className="post-actions">
+              <button className="button green" disabled={appealSaving}>Submit appeal</button>
+              <button type="button" className="button" onClick={() => setAppealing(false)}>Cancel</button>
+            </div>
+          </form>
+        ) : (
+          <button className="button" onClick={() => setAppealing(true)}>Appeal removal</button>
+        )}
+      </article>
+    );
+  }
+
+  return (
+    <article className="profile-report">
+      <small>Comment on <button className="text-button" onClick={() => onDetail(item.post._id)}>{item.post.title}</button> · {ago(item.createdAt)}</small>
+      <p>{item.body}</p>
+    </article>
+  );
+}
+
 export default function ProfilePage({ username, onSettings, onDetail, onToast, onHashtag }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -108,7 +210,8 @@ export default function ProfilePage({ username, onSettings, onDetail, onToast, o
   }
   if (error) return <main className="review-page"><div className="panel"><p role="alert">{error}</p><button className="button" onClick={load}>Retry</button></div></main>;
   if (!data) return <main className="review-page">Loading profile…</main>;
-  const { profile: p, posts, comments, saved, reports, own } = data;
+  const { profile: p, posts, comments, saved, reports, appeals, own } = data;
+  const appealsByTarget = Object.fromEntries((appeals || []).map((a) => [a.targetId, a]));
   const tabs = { Posts: posts, Comments: comments, ...(own ? { Saved: saved, "My reports": reports } : {}) };
   const items = [...(tabs[tab] || [])].sort((a,b) => sort === "top" ? (b.voteScore || 0) - (a.voteScore || 0) : new Date(b.createdAt) - new Date(a.createdAt));
   const topics = [...new Set(posts.map(x => x.topic))];
@@ -120,7 +223,7 @@ export default function ProfilePage({ username, onSettings, onDetail, onToast, o
     </section>
     <div className="profile-columns"><section className="panel activity-panel"><div className="activity-toolbar"><div className="section-tabs">{Object.entries(tabs).map(([name,rows])=><button className={tab===name?"active":""} key={name} onClick={()=>{setTab(name);setLimit(5);}}>{name} <small>{rows.length}</small>{["Saved","My reports"].includes(name) && <AdminIcon name="lock"/>}</button>)}</div><label className="sort-label">Sort: <select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest</option><option value="top">Top</option></select></label></div>
       {!items.length && <div className="empty-state"><h3>No {tab.toLowerCase()} yet</h3><p>Your activity will appear here as you participate.</p></div>}
-      {items.slice(0,limit).map(item => tab === "My reports" ? <article className="profile-report" key={item._id}><span className={`status status-${item.status}`}>{item.status}</span><h3>{item.targetId?.title || item.targetId?.body || item.targetId?.username || "Reported content"}</h3><p>{item.reason}</p><small>{ago(item.createdAt)}{item.resolutionNote && ` · Decision: ${item.resolutionNote}`}</small></article> : tab === "Comments" ? <article className="profile-report" key={item._id}><small>Comment on <button className="text-button" onClick={()=>onDetail(item.post._id)}>{item.post.title}</button> · {ago(item.createdAt)}</small><p>{item.body}</p></article> : <ProfilePostCard item={item} own={own} isSaved={saved.some(s=>s._id===item._id)} onDetail={onDetail} onSave={save} onChanged={load} onToast={onToast} onHashtag={onHashtag} key={item._id} />)}
+      {items.slice(0,limit).map(item => tab === "My reports" ? <article className="profile-report" key={item._id}><span className={`status status-${item.status}`}>{item.status}</span><h3>{item.targetId?.title || item.targetId?.body || item.targetId?.username || "Reported content"}</h3><p>{item.reason}</p><small>{ago(item.createdAt)}{item.resolutionNote && ` · Decision: ${item.resolutionNote}`}</small></article> : tab === "Comments" ? <ProfileCommentCard item={item} appeal={appealsByTarget[item._id]} onDetail={onDetail} onToast={onToast} onChanged={load} key={item._id} /> : <ProfilePostCard item={item} own={own} isSaved={saved.some(s=>s._id===item._id)} onDetail={onDetail} onSave={save} onChanged={load} onToast={onToast} onHashtag={onHashtag} appeal={appealsByTarget[item._id]} key={item._id} />)}
       {items.length>limit && <div className="load-center"><button className="button" onClick={()=>setLimit(limit+5)}>↻ Load more {tab.toLowerCase()}</button></div>}
     </section><aside className="profile-sidebar"><section className="panel"><h3><AdminIcon name="shield"/> Who can see what</h3><h4>Anyone</h4><p>◎ Username, bio, join date, and posts.</p><p>{p.showComments?"✓ Comment history is public.":"♧ Comment history is private."}</p><h4>Only you</h4><p>♧ Saved posts and your reports</p><p>✉ Email address and sign-in details</p>{own && <button className="button" onClick={onSettings}>⚙ Privacy settings</button>}</section>{own && <section className="panel"><h3><AdminIcon name="flag"/> Your reports</h3>{reports.slice(0,2).map(r=><div className="report-summary" key={r._id}><span className={`status status-${r.status}`}>{r.status}</span><p>{r.targetId?.title || r.targetId?.body || "Reported content"}</p><small>{r.reason}</small></div>)}{!reports.length && <p>You haven’t submitted any reports.</p>}<small>Decisions and reasons appear in My reports.</small></section>}<section className="panel"><h3># Topics you post in</h3><div className="topic-list">{topics.length ? topics.map(t=><span key={t}>{t}</span>) : <p>No topics yet.</p>}</div></section><section className="panel premium-panel"><h3><AdminIcon name="crown"/> {p.isPremium?"Premium member":"Your community, your feed"}</h3><p>{p.isPremium?"Your account has Premium status.":"Everyone sees the same community-ranked feed."}</p>{own && <button className="button" onClick={onSettings}>Account settings</button>}</section></aside></div>
   </main>;

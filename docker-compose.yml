@@ -17,6 +17,8 @@ services:
       MONGODB_URI: mongodb://mongo:27017/tokertik
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env before starting the server}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
+      CONTENT_MODERATION_URL: ${CONTENT_MODERATION_URL:-}
+      CONTENT_MODERATION_THRESHOLD: ${CONTENT_MODERATION_THRESHOLD:-0.8}
       SES_SMTP_HOST: ${SES_SMTP_HOST:-}
       SES_SMTP_PORT: ${SES_SMTP_PORT:-587}
       SES_SMTP_USER: ${SES_SMTP_USER:-}

@@ -22,6 +22,7 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/legal/TermsOfServicePage.jsx";
 import CookieNoticePage from "./pages/legal/CookieNoticePage.jsx";
+import HelpCenterPage from "./pages/legal/HelpCenterPage.jsx";
 import CommunitiesPage from "./pages/CommunitiesPage.jsx";
 import SearchUsersPage from "./pages/SearchUsersPage.jsx";
 import HashtagsPage from "./pages/HashtagsPage.jsx";
@@ -31,7 +32,7 @@ import { shareLink } from "./share.js";
 import { getDemoPosts } from "./demoPosts.js";
 import "./review-pages.css";
 
-const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "communities", "hashtags", "people", "my-ads"];
+const STATIC_VIEWS = ["admin", "settings", "privacy", "terms", "cookies", "help-center", "communities", "hashtags", "people", "my-ads"];
 const INTERNAL_STAFF = ["product_management", "marketing_advertising", "trust_safety_moderation", "customer_support"];
 
 function App() {
@@ -360,6 +361,8 @@ function App() {
         <TermsOfServicePage />
       ) : view === "cookies" ? (
         <CookieNoticePage />
+      ) : view === "help-center" ? (
+        <HelpCenterPage />
       ) : view === "communities" ? (
         <main className="browse-layout">
           <LeftNav view={view} activeCommunity={activeCommunity} onFeed={openHomeFeed} onBrowse={openBrowseCommunities} onCommunity={openCommunity} user={user} />

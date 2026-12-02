@@ -4,9 +4,11 @@ import User, { ROLES, ACCOUNT_TYPES } from "../models/User.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Report from "../models/Report.js";
+import Appeal from "../models/Appeal.js";
 import { requireAuth, optionalAuth, requireAccountType, requireRole } from "../middleware/auth.js";
 import { escapeRegex } from "../regexEscape.js";
 import { notify } from "../notify.js";
+import { readModerationThreshold, saveModerationThreshold } from "../moderationSettings.js";
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -74,6 +76,17 @@ router.put("/me/advertiser", requireAuth, requireAccountType("advertiser"), wrap
   }
   await user.save();
   res.json({ ok: true });
+}));
+router.get("/me/notifications/moderation", requireAuth, requireRole("admin"), wrap(async (_req, res) => {
+  res.json({ threshold: await readModerationThreshold() });
+}));
+router.put("/me/notifications/moderation", requireAuth, requireRole("admin"), wrap(async (req, res) => {
+  const { threshold } = req.body;
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+    return res.status(400).json({ message: "Threshold must be a number from 0 to 1" });
+  }
+  await saveModerationThreshold(threshold);
+  res.json({ threshold });
 }));
 router.put("/me/notifications", requireAuth, wrap(async (req, res) => {
   const user = await User.findById(req.user.id);
@@ -157,10 +170,11 @@ router.get("/:username", optionalAuth, wrap(async (req, res) => {
   const own = req.user?.id === String(user._id);
   const canView = own || user.profileVisible || ["moderator", "admin"].includes(req.user?.role) || req.user?.accountType === "trust_safety_moderation";
   if (!canView) return res.status(404).json({ message: "Profile not found" });
-  const posts = await Post.find({ author: user._id, isRemoved: false }).sort({ createdAt: -1 }).lean();
-  const comments = (own || user.showComments) ? await Comment.find({ author: user._id, isRemoved: false }).populate("post", "title isRemoved").sort({ createdAt: -1 }).lean() : [];
+  const posts = await Post.find(own ? { author: user._id } : { author: user._id, isRemoved: false }).sort({ createdAt: -1 }).lean();
+  const comments = (own || user.showComments) ? await Comment.find(own ? { author: user._id } : { author: user._id, isRemoved: false }).populate("post", "title isRemoved").sort({ createdAt: -1 }).lean() : [];
   const reports = own ? await Report.find({ reporter: user._id }).populate("targetId", "title body username isRemoved").sort({ createdAt: -1 }).lean() : [];
   const saved = own ? await Post.find({ _id: { $in: user.savedPosts }, isRemoved: false }).sort({ createdAt: -1 }).lean() : [];
-  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, profileVisible: user.profileVisible, ...(own ? { email: user.email, role: user.role, companyName: user.companyName, companyWebsite: user.companyWebsite, billingEmail: user.billingEmail } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
+  const appeals = own ? await Appeal.find({ requester: user._id }).lean() : [];
+  res.json({ own, profile: { username: user.username, displayName: user.displayName, bio: user.bio, createdAt: user.createdAt, isPremium: user.isPremium, showComments: user.showComments, showVotes: user.showVotes, profileVisible: user.profileVisible, ...(own ? { email: user.email, role: user.role, companyName: user.companyName, companyWebsite: user.companyWebsite, billingEmail: user.billingEmail } : {}) }, posts, comments: comments.filter(c => c.post && !c.post.isRemoved), saved, reports, appeals, score: (own || user.showVotes) ? posts.reduce((sum, p) => sum + p.voteScore, 0) : null });
 }));
 export default router;

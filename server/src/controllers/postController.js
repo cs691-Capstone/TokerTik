@@ -3,6 +3,7 @@ import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
 import { isUploadedImagePath, isUploadedVideoPath } from "../uploadPath.js";
 import { notify } from "../notify.js";
+import { queueAutomatedReport } from "../automatedModeration.js";
 
 const PAGE_SIZE = 5;
 const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
@@ -143,6 +144,11 @@ export async function createPost(req, res) {
     hashtags: extractHashtags(`${title.trim()} ${text}`),
     topic: validCommunity(topic),
   });
+  try {
+    await queueAutomatedReport(post);
+  } catch {
+    console.error("Automated moderation failed for post", String(post._id));
+  }
   await post.populate("author", "username");
 
   const [enriched] = await enrichPosts([post], req.user.id);
