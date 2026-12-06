@@ -11,6 +11,7 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
   const [error, setError] = useState("");
   const [commentError, setCommentError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -31,6 +32,7 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
   }
 
   useEffect(() => {
+    setShareFeedback(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
@@ -71,10 +73,19 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
       <p className="fine">
         by {post.author?.username} · {ago(post.createdAt)}
       </p>
-      <button className="button" onClick={() => onSharePost(postId, post.title)}>
+      <button className="button" type="button" onClick={async () => {
+        setShareFeedback(await onSharePost(postId, post.title));
+      }}>
         <Icon name="link" />
         Share
       </button>
+      {shareFeedback?.result === "copied" && <p role="status">Post link copied.</p>}
+      {shareFeedback?.result === "failed" && (
+        <label>
+          Copy post link
+          <input readOnly value={shareFeedback.link} onFocus={(event) => event.target.select()} />
+        </label>
+      )}
       {post.body && <p className="detail-body">{renderHashtags(post.body, onHashtag)}</p>}
       {post.imageUrl && (post.mediaType === "video"
         ? <video className="detail-image" src={assetUrl(post.imageUrl)} controls />
