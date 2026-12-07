@@ -48,7 +48,7 @@ services:
     image: jenkins/jenkins:lts-jdk21
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"
+      - "${JENKINS_BIND:-127.0.0.1}:8080:8080"
       - "50000:50000"
     volumes:
       - jenkins-data:/var/jenkins_home
