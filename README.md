@@ -21,7 +21,7 @@ docker compose up --build
 - Client: http://localhost:5173
 - Server: http://localhost:5000/api/health
 - MongoDB: localhost:27017 (data persisted in the `mongo-data` volume)
-- Jenkins: http://localhost:8080 (data persisted in the `jenkins-data` volume)
+- Jenkins: http://localhost:8080 (published on loopback only, with data persisted in the `jenkins-data` volume)
 
 ### First-time Jenkins setup
 
