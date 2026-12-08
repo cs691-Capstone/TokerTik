@@ -4,6 +4,7 @@ import Vote from "../models/Vote.js";
 import { isUploadedImagePath, isUploadedVideoPath } from "../uploadPath.js";
 import { notify } from "../notify.js";
 import { queueAutomatedReport } from "../automatedModeration.js";
+import { containsExplicitLanguage } from "../contentFilter.js";
 
 const PAGE_SIZE = 5;
 const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
@@ -111,6 +112,9 @@ export async function createPost(req, res) {
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
   }
+  if (containsExplicitLanguage(title)) {
+    return res.status(400).json({ message: "Title contains language that isn't allowed. Please revise it and try again." });
+  }
   const text = typeof body === "string" ? body.trim() : "";
   if (text.length > 5000) {
     return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
@@ -166,6 +170,9 @@ export async function updatePost(req, res) {
 
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
+  }
+  if (containsExplicitLanguage(title)) {
+    return res.status(400).json({ message: "Title contains language that isn't allowed. Please revise it and try again." });
   }
   const text = typeof body === "string" ? body.trim() : "";
   if (text.length > 5000) {

@@ -230,7 +230,7 @@ function App() {
   }
 
   async function handleShareSubmit(formData) {
-    await api.post("/posts", formData);
+    await api.post("/posts", { ...formData, topic: activeCommunity || "general" });
     closeModal();
     setQuery("");
     setDebouncedQuery("");
@@ -278,6 +278,7 @@ function App() {
     const result = await shareLink(link, title);
     if (result === "copied") showToast("Post link copied.");
     else if (result === "failed") showToast(`Copy this link: ${link}`);
+    return { result, link };
   }
 
   function openBrowseCommunities() {
