@@ -15,15 +15,18 @@ export async function shareLink(url, title) {
     // Clipboard API needs a secure context (HTTPS/localhost); fall back for plain HTTP.
   }
   try {
+    // Everything outside an open <dialog> (e.g. the post detail modal) is inert per the
+    // HTML spec, so a textarea appended to document.body could never receive focus there.
+    const host = document.querySelector("dialog[open]") || document.body;
     const textarea = document.createElement("textarea");
     textarea.value = url;
     textarea.style.position = "fixed";
     textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
+    host.appendChild(textarea);
     textarea.focus();
     textarea.select();
     const copied = document.execCommand("copy");
-    document.body.removeChild(textarea);
+    host.removeChild(textarea);
     if (!copied) throw new Error("execCommand failed");
     return "copied";
   } catch {
