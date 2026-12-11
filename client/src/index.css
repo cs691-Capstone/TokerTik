@@ -107,6 +107,10 @@ dialog label{display:block;font-size:14px;font-weight:600;margin:17px 0 6px}
 dialog input,dialog textarea{display:block;width:100%;border:1px solid #c6d3d1;border-radius:8px;padding:10px 12px;color:var(--ink);background:#fbfdfc}
 dialog textarea{min-height:100px;resize:vertical}
 dialog .submit{margin-top:20px;width:100%}
+.password-field{position:relative}
+.password-field input{padding-right:62px}
+.password-toggle{position:absolute;top:0;right:0;bottom:0;background:none;border:0;padding:0 12px;font-size:13px;font-weight:600;color:var(--green-dark)}
+.password-toggle:hover{color:var(--green)}
 .form-error{color:#a02c33;font-size:14px;min-height:20px;margin:10px 0 0}
 .switch-auth{border:0;background:none;color:var(--green-dark);text-decoration:underline;padding:0}
 .fine{font-size:14px;color:#6d8085}
@@ -180,6 +184,8 @@ dialog .submit{margin-top:20px;width:100%}
 .status{font-size:13px;padding:2px 9px;border-radius:99px;font-weight:600}
 .status-active{background:#dbeee7;color:var(--green-dark)}
 .status-paused{background:#f0e6d0;color:#795127}
+.status-pending{background:#f0e6d0;color:#795127}
+.status-rejected{background:#f6dcdd;color:#a02c33}
 @media(max-width:950px){.admin-grid{grid-template-columns:1fr}.sponsored-post{grid-template-columns:27px minmax(0,1fr) auto}}
 @media(max-width:740px){.sponsored-post{grid-template-columns:24px minmax(0,1fr)}.sponsored-post .ad-image{display:none}.ad-icon{width:28px;height:28px}.admin-head{flex-direction:column}}
 
@@ -212,6 +218,8 @@ dialog input[type=file],.admin-editor input[type=file]{padding:8px;background:#f
 .community-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;min-width:240px}
 .community-search input{border:0;outline:0;background:transparent;width:100%;font-size:15px}
 .community-search:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.communities-controls{display:flex;gap:10px;flex-wrap:wrap}
+.community-sort{border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-size:15px;background:#fff;color:var(--ink)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
 .community-card{border:1px solid var(--line);background:#fff;border-radius:13px;padding:20px;display:flex;flex-direction:column;gap:12px}
@@ -228,4 +236,4 @@ dialog input[type=file],.admin-editor input[type=file]{padding:8px;background:#f
 .community-banner small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--green-dark);margin-bottom:2px}
 .community-banner h1{font:700 26px/1.2 var(--serif);margin:0 0 3px;letter-spacing:-.4px}
 .community-banner p{margin:0;color:#415f68;font-size:15px}
-@media(max-width:740px){.community-banner{flex-direction:column;align-items:flex-start;padding:20px}.communities-heading{flex-direction:column;align-items:flex-start}.community-search{width:100%}}
+@media(max-width:740px){.community-banner{flex-direction:column;align-items:flex-start;padding:20px}.communities-heading{flex-direction:column;align-items:flex-start}.communities-controls{width:100%}.community-search{width:100%}}

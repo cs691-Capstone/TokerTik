@@ -1,7 +1,10 @@
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Vote from "../models/Vote.js";
-import { isUploadedImagePath } from "../uploadPath.js";
+import { isUploadedImagePath, isUploadedVideoPath } from "../uploadPath.js";
+import { notify } from "../notify.js";
+import { queueAutomatedReport } from "../automatedModeration.js";
+import { containsExplicitLanguage } from "../contentFilter.js";
 
 const PAGE_SIZE = 5;
 const COMMUNITY_SLUGS = new Set(["general", "technology", "science", "education", "world", "business", "health", "arts-culture", "environment"]);
@@ -18,6 +21,10 @@ function domainFor(post) {
   } catch {
     return "Discussion";
   }
+}
+
+function extractHashtags(text) {
+  return [...new Set((text.match(/#[a-z0-9_]{2,30}/gi) || []).map((m) => m.slice(1).toLowerCase()))];
 }
 
 function trendingScore(post) {
@@ -47,12 +54,21 @@ async function enrichPosts(posts, userId) {
 }
 
 export async function listPosts(req, res) {
-  const { sort = "trending", q = "", offset = 0, topic = "" } = req.query;
+  const { sort = "trending", q = "", offset = 0, topic = "", topics = "", hidden = "", hashtag = "" } = req.query;
   const parsedOffset = Math.max(0, Number(offset) || 0);
   const filter = { isRemoved: false };
 
   if (typeof topic === "string" && topic.trim()) {
     filter.topic = topic.trim().toLowerCase();
+  } else {
+    const include = typeof topics === "string" && topics ? topics.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+    const exclude = typeof hidden === "string" && hidden ? hidden.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+    if (include.length) filter.topic = { $in: include.filter((t) => !exclude.includes(t)) };
+    else if (exclude.length) filter.topic = { $nin: exclude };
+  }
+
+  if (typeof hashtag === "string" && hashtag.trim()) {
+    filter.hashtags = hashtag.trim().toLowerCase();
   }
 
   let posts = await Post.find(filter).populate("author", "username");
@@ -96,6 +112,9 @@ export async function createPost(req, res) {
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
   }
+  if (containsExplicitLanguage(title)) {
+    return res.status(400).json({ message: "Title contains language that isn't allowed. Please revise it and try again." });
+  }
   const text = typeof body === "string" ? body.trim() : "";
   if (text.length > 5000) {
     return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
@@ -112,8 +131,10 @@ export async function createPost(req, res) {
     }
   }
 
-  if (imageUrl && !isUploadedImagePath(imageUrl)) {
-    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  let mediaType = "image";
+  if (imageUrl) {
+    if (isUploadedVideoPath(imageUrl)) mediaType = "video";
+    else if (!isUploadedImagePath(imageUrl)) return res.status(400).json({ message: "Post media must be uploaded through Tokertik" });
   }
 
   const post = await Post.create({
@@ -123,8 +144,15 @@ export async function createPost(req, res) {
     body: text,
     url: link,
     imageUrl: imageUrl || "",
+    mediaType: imageUrl ? mediaType : "image",
+    hashtags: extractHashtags(`${title.trim()} ${text}`),
     topic: validCommunity(topic),
   });
+  try {
+    await queueAutomatedReport(post);
+  } catch {
+    console.error("Automated moderation failed for post", String(post._id));
+  }
   await post.populate("author", "username");
 
   const [enriched] = await enrichPosts([post], req.user.id);
@@ -143,6 +171,9 @@ export async function updatePost(req, res) {
   if (typeof title !== "string" || title.trim().length < 5 || title.trim().length > 180) {
     return res.status(400).json({ message: "Title must be 5-180 characters" });
   }
+  if (containsExplicitLanguage(title)) {
+    return res.status(400).json({ message: "Title contains language that isn't allowed. Please revise it and try again." });
+  }
   const text = typeof body === "string" ? body.trim() : "";
   if (text.length > 5000) {
     return res.status(400).json({ message: "Body must be 5000 characters or fewer" });
@@ -159,8 +190,10 @@ export async function updatePost(req, res) {
     }
   }
 
-  if (imageUrl && !isUploadedImagePath(imageUrl)) {
-    return res.status(400).json({ message: "Post images must be uploaded through Tokertik" });
+  let mediaType = "image";
+  if (imageUrl) {
+    if (isUploadedVideoPath(imageUrl)) mediaType = "video";
+    else if (!isUploadedImagePath(imageUrl)) return res.status(400).json({ message: "Post media must be uploaded through Tokertik" });
   }
 
   post.title = title.trim();
@@ -168,6 +201,8 @@ export async function updatePost(req, res) {
   post.body = text;
   post.url = link;
   post.imageUrl = imageUrl || "";
+  post.mediaType = imageUrl ? mediaType : "image";
+  post.hashtags = extractHashtags(`${title.trim()} ${text}`);
   if (topic !== undefined) post.topic = validCommunity(topic);
   await post.save();
   await post.populate("author", "username");
@@ -186,6 +221,56 @@ export async function deletePost(req, res) {
   post.isRemoved = true;
   await post.save();
   res.json({ ok: true });
+}
+
+export async function listTopHashtags(req, res) {
+  const top = await Post.aggregate([
+    { $match: { isRemoved: false } },
+    { $unwind: "$hashtags" },
+    { $group: { _id: "$hashtags", count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+    { $limit: 30 },
+  ]);
+  res.json(top.map((t) => ({ tag: t._id, count: t.count })));
+}
+
+export async function listCommunityActivity(req, res) {
+  const counts = await Post.aggregate([
+    { $match: { isRemoved: false } },
+    { $group: { _id: "$topic", count: { $sum: 1 } } },
+  ]);
+  res.json(Object.fromEntries(counts.map((c) => [c._id, c.count])));
+}
+
+const MOD_PAGE_SIZE = 20;
+
+export async function listPostsForModeration(req, res) {
+  const { search = "", offset = 0 } = req.query;
+  if (typeof search !== "string") return res.status(400).json({ message: "Invalid search" });
+  const parsedOffset = Math.max(0, Number(offset) || 0);
+
+  let posts = await Post.find().populate("author", "username").sort({ createdAt: -1 });
+  if (search) {
+    const needle = search.toLowerCase();
+    posts = posts.filter((p) => `${p.title} ${p.body} ${p.author?.username}`.toLowerCase().includes(needle));
+  }
+
+  const total = posts.length;
+  const page = posts.slice(parsedOffset, parsedOffset + MOD_PAGE_SIZE);
+  res.json({
+    posts: page.map((p) => ({ _id: p._id, title: p.title, body: p.body, author: p.author, isRemoved: p.isRemoved, voteScore: p.voteScore, createdAt: p.createdAt })),
+    hasMore: parsedOffset + MOD_PAGE_SIZE < total,
+    total,
+  });
+}
+
+export async function setPostRemoved(req, res) {
+  const { removed } = req.body;
+  if (typeof removed !== "boolean") return res.status(400).json({ message: "removed must be true or false" });
+  const post = await Post.findByIdAndUpdate(req.params.id, { isRemoved: removed }, { new: true });
+  if (!post) return res.status(404).json({ message: "Post not found" });
+  if (removed) await notify(post.author, "content_removed", "Your post was removed by a moderator", post._id);
+  res.json({ _id: post._id, isRemoved: post.isRemoved });
 }
 
 export async function votePost(req, res) {
