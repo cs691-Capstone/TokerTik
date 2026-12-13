@@ -1,8 +1,9 @@
 import Icon from "./Icon.jsx";
 import { ago } from "../format.js";
 import { assetUrl } from "../api.js";
+import { renderHashtags } from "../hashtags.jsx";
 
-export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onCopyLink }) {
+export default function PostItem({ post, index, onOpenDetail, onVote, onReport, onSharePost, onHashtag }) {
   const isDiscussion = post.domain === "Discussion";
 
   return (
@@ -24,8 +25,11 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
             {!isDiscussion && <Icon name="arrow" />}
           </button>
         </h2>
-        {post.body && <p className="post-body">{post.body}</p>}
-        {post.imageUrl && (
+        {post.body && <p className="post-body">{renderHashtags(post.body, onHashtag)}</p>}
+        {post.imageUrl && post.mediaType === "video" && (
+          <video className="post-image" src={assetUrl(post.imageUrl)} controls preload="metadata" />
+        )}
+        {post.imageUrl && post.mediaType !== "video" && (
           <button className="post-image-link" onClick={() => onOpenDetail(post._id)} aria-label={`Open image post: ${post.title}`}>
             <img className="post-image" src={assetUrl(post.imageUrl)} alt="" loading="lazy" />
           </button>
@@ -35,9 +39,9 @@ export default function PostItem({ post, index, onOpenDetail, onVote, onReport, 
             <Icon name="chat" />
             {post.commentCount} comments
           </button>
-          <button onClick={() => onCopyLink(post._id)}>
+          <button onClick={() => onSharePost(post._id, post.title)}>
             <Icon name="link" />
-            Copy link
+            Share
           </button>
           <button onClick={() => onReport(post._id)}>
             <Icon name="flag" />

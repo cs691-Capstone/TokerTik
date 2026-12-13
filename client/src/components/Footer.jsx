@@ -12,7 +12,7 @@ export default function Footer({ onInfo, onView }) {
           <button onClick={() => onView("cookies")}>Cookies</button>
           <button onClick={() => onInfo("moderation")}>Moderation log</button>
           <button onClick={() => onInfo("advertise")}>Advertise</button>
-          <button onClick={() => onInfo("help")}>Help</button>
+          <button onClick={() => onView("help-center")}>Help</button>
         </nav>
       </div>
     </footer>

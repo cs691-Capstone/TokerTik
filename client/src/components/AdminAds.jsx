@@ -18,6 +18,8 @@ const EMPTY_FORM = {
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
+const localMidnightISO = (value) => (value ? new Date(`${value}T00:00:00`).toISOString() : "");
+const STATUS_LABEL = { active: "Live", paused: "Paused", pending: "Pending review", rejected: "Rejected" };
 
 function formFromAd(ad) {
   return {
@@ -90,8 +92,9 @@ export default function AdminAds({ onToast }) {
     setSaving(true);
     setFormError("");
     try {
-      if (editingId === "new") await api.post("/ads/admin", form);
-      else await api.put(`/ads/admin/${editingId}`, form);
+      const payload = { ...form, startsAt: localMidnightISO(form.startsAt), endsAt: localMidnightISO(form.endsAt) };
+      if (editingId === "new") await api.post("/ads/admin", payload);
+      else await api.put(`/ads/admin/${editingId}`, payload);
       setEditingId(null);
       await load();
       onToast(editingId === "new" ? "Ad created." : "Ad updated.");
@@ -108,6 +111,16 @@ export default function AdminAds({ onToast }) {
       await api.put(`/ads/admin/${ad._id}`, { status });
       await load();
       onToast(status === "active" ? "Ad resumed." : "Ad paused.");
+    } catch (err) {
+      onToast(err.message);
+    }
+  }
+
+  async function setApproval(ad, status) {
+    try {
+      await api.put(`/ads/admin/${ad._id}`, { status });
+      await load();
+      onToast(status === "active" ? "Ad approved and live." : "Ad rejected.");
     } catch (err) {
       onToast(err.message);
     }
@@ -214,6 +227,7 @@ export default function AdminAds({ onToast }) {
             <thead>
               <tr>
                 <th>Ad</th>
+                <th>Submitted by</th>
                 <th>Placement</th>
                 <th>Status</th>
                 <th>Views</th>
@@ -222,20 +236,28 @@ export default function AdminAds({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {ads.map((ad) => (
+              {[...ads].sort((a, b) => (a.status === "pending") === (b.status === "pending") ? 0 : a.status === "pending" ? -1 : 1).map((ad) => (
                 <tr key={ad._id}>
                   <td>
                     <strong>{ad.headline}</strong>
                     <div className="fine">{ad.sponsor}</div>
                   </td>
+                  <td>{ad.owner?.username || "—"}</td>
                   <td>{ad.placement}</td>
-                  <td><span className={`status status-${ad.status}`}>{ad.status}</span></td>
+                  <td><span className={`status status-${ad.status}`}>{STATUS_LABEL[ad.status] || ad.status}</span></td>
                   <td>{ad.impressions}</td>
                   <td>{ad.clicks}</td>
                   <td className="admin-row-actions">
-                    <button className="button" onClick={() => toggleStatus(ad)}>
-                      {ad.status === "active" ? "Pause" : "Resume"}
-                    </button>
+                    {ad.status === "pending" || ad.status === "rejected" ? (
+                      <button className="button" onClick={() => setApproval(ad, "active")}>Approve</button>
+                    ) : (
+                      <button className="button" onClick={() => toggleStatus(ad)}>
+                        {ad.status === "active" ? "Pause" : "Resume"}
+                      </button>
+                    )}
+                    {ad.status === "pending" && (
+                      <button className="button danger" onClick={() => setApproval(ad, "rejected")}>Reject</button>
+                    )}
                     <button className="button" onClick={() => startEdit(ad)}>Edit</button>
                     <button className="button danger" onClick={() => handleDelete(ad)}>Delete</button>
                   </td>

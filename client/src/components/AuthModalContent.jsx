@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
+export default function AuthModalContent({ mode, onSubmit, onSwitch, onForgot }) {
   const signup = mode === "signup";
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -49,16 +50,30 @@ export default function AuthModalContent({ mode, onSubmit, onSwitch }) {
           placeholder={signup ? "you@example.com" : "Email or username"}
         />
         <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          maxLength={128}
-          autoComplete={signup ? "new-password" : "current-password"}
-          placeholder="At least 8 characters"
-        />
+        <div className="password-field">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            required
+            {...(signup ? { minLength: 10, maxLength: 72 } : {})}
+            autoComplete={signup ? "new-password" : "current-password"}
+            placeholder={signup ? "At least 10 characters" : "Password"}
+          />
+          <button
+            type="button"
+            className="password-toggle"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((v) => !v)}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
+        {!signup && (
+          <p className="fine">
+            <button type="button" className="switch-auth" onClick={onForgot}>Forgot password?</button>
+          </p>
+        )}
         <div className="form-error" role="alert">{error}</div>
         <button className="button green submit" disabled={submitting}>
           {signup ? "Create account" : "Log in"}

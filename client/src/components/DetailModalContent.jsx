@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { api, assetUrl } from "../api.js";
 import { ago } from "../format.js";
 import Icon from "./Icon.jsx";
+import { renderHashtags } from "../hashtags.jsx";
 
-export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted }) {
+export default function DetailModalContent({ postId, user, onRequireLogin, onCommentPosted, onSharePost, onHashtag }) {
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [commentError, setCommentError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -30,6 +32,7 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
   }
 
   useEffect(() => {
+    setShareFeedback(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
@@ -70,8 +73,23 @@ export default function DetailModalContent({ postId, user, onRequireLogin, onCom
       <p className="fine">
         by {post.author?.username} · {ago(post.createdAt)}
       </p>
-      {post.body && <p className="detail-body">{post.body}</p>}
-      {post.imageUrl && <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />}
+      <button className="button" type="button" onClick={async () => {
+        setShareFeedback(await onSharePost(postId, post.title));
+      }}>
+        <Icon name="link" />
+        Share
+      </button>
+      {shareFeedback?.result === "copied" && <p role="status">Post link copied.</p>}
+      {shareFeedback?.result === "failed" && (
+        <label>
+          Copy post link
+          <input readOnly value={shareFeedback.link} onFocus={(event) => event.target.select()} />
+        </label>
+      )}
+      {post.body && <p className="detail-body">{renderHashtags(post.body, onHashtag)}</p>}
+      {post.imageUrl && (post.mediaType === "video"
+        ? <video className="detail-image" src={assetUrl(post.imageUrl)} controls />
+        : <img className="detail-image" src={assetUrl(post.imageUrl)} alt="" />)}
       {post.url && (
         <p>
           <a className="external" href={post.url} target="_blank" rel="noopener noreferrer">

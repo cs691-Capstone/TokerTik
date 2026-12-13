@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { IMAGE_TYPES, checkImageFile, uploadImage } from "../api.js";
+import { IMAGE_TYPES, VIDEO_TYPES, checkImageFile, checkVideoFile, uploadImage, uploadVideo } from "../api.js";
 
 export default function ShareModalContent({ onSubmit }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [file, setFile] = useState(null);
+  const [isVideo, setIsVideo] = useState(false);
   const [preview, setPreview] = useState("");
   const fileInput = useRef(null);
 
@@ -12,14 +13,16 @@ export default function ShareModalContent({ onSubmit }) {
     if (fileInput.current) fileInput.current.value = "";
     if (preview) URL.revokeObjectURL(preview);
     setFile(null);
+    setIsVideo(false);
     setPreview("");
   }
 
   function handleFile(e) {
     const chosen = e.target.files[0];
     if (!chosen) return clearImage();
+    const video = chosen.type.startsWith("video/");
     try {
-      checkImageFile(chosen);
+      video ? checkVideoFile(chosen) : checkImageFile(chosen);
     } catch (err) {
       e.target.value = "";
       clearImage();
@@ -28,6 +31,7 @@ export default function ShareModalContent({ onSubmit }) {
     if (preview) URL.revokeObjectURL(preview);
     setError("");
     setFile(chosen);
+    setIsVideo(video);
     setPreview(URL.createObjectURL(chosen));
   }
 
@@ -38,7 +42,7 @@ export default function ShareModalContent({ onSubmit }) {
     setError("");
     try {
       const fields = Object.fromEntries(new FormData(form));
-      const imageUrl = file ? await uploadImage(file) : "";
+      const imageUrl = file ? await (isVideo ? uploadVideo(file) : uploadImage(file)) : "";
       await onSubmit({ ...fields, imageUrl });
     } catch (err) {
       setError(err.message);
@@ -63,13 +67,13 @@ export default function ShareModalContent({ onSubmit }) {
         </label>
         <textarea id="body" name="body" maxLength={5000} placeholder="Add a little context…" />
         <label htmlFor="image">
-          Image <span className="fine">(optional, JPEG, PNG, WebP or GIF up to 5 MB)</span>
+          Image or video <span className="fine">(optional — image up to 5 MB, video up to 25 MB)</span>
         </label>
-        <input id="image" ref={fileInput} type="file" accept={IMAGE_TYPES} onChange={handleFile} />
+        <input id="image" ref={fileInput} type="file" accept={`${IMAGE_TYPES},${VIDEO_TYPES}`} onChange={handleFile} />
         {preview && (
           <div className="image-preview">
-            <img src={preview} alt="Selected image preview" />
-            <button type="button" className="button" onClick={clearImage}>Remove image</button>
+            {isVideo ? <video src={preview} controls /> : <img src={preview} alt="Selected image preview" />}
+            <button type="button" className="button" onClick={clearImage}>Remove {isVideo ? "video" : "image"}</button>
           </div>
         )}
         <p className="fine">Please be civil, avoid spam, and link to original sources.</p>
