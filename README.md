@@ -8,6 +8,7 @@ Privacy-conscious, community-ranked social feed. MERN stack (MongoDB, Express, R
 
 - `client/` — React app (Vite)
 - `server/` — Express API + MongoDB (Mongoose)
+- `CS691_Git_Final_Archived/` — CS691 capstone final-submission deliverables (business case, UML diagrams, test documentation, etc.)
 
 ## Getting started (Docker)
 
@@ -53,7 +54,13 @@ npm run dev
 
 ## API overview
 
-- `POST /api/auth/register`, `POST /api/auth/login`
-- `GET /api/posts`, `POST /api/posts`, `GET /api/posts/:id`, `POST /api/posts/:id/vote`
-- `GET /api/posts/:postId/comments`, `POST /api/posts/:postId/comments`
-- `POST /api/reports`, `GET /api/reports` (moderator/admin), `POST /api/reports/:id/resolve` (moderator/admin)
+- **Auth** (`/api/auth`) — `POST /register`, `POST /login`, `GET /me`, `POST /forgot-password`, `POST /reset-password`
+- **Profiles** (`/api/profiles`) — `GET /:username`, `GET /search`, `PUT /me`, `PUT /me/privacy`, `PUT /me/subscription`, `PUT /me/advertiser`, `PUT /me/notifications`, `PUT /me/preferences`, `PUT /me/communities/:slug`, `PUT /me/saved/:id`; admin: `GET /admin/users`, `PUT /admin/users/:username`
+- **Posts** (`/api/posts`) — `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/vote`, `GET /hashtags`, `GET /community-counts`; comments: `GET /:postId/comments`, `POST /:postId/comments`, `POST /:postId/comments/:id/vote`; moderation: `GET /admin/all`, `PUT /admin/:id/remove`, `GET /admin/comments`, `PUT /admin/comments/:id/remove`
+- **Reports** (`/api/reports`) — `POST /`, `GET /` (moderator/admin), `GET /:id/violations` (moderator/admin), `POST /:id/resolve` (moderator/admin)
+- **Appeals** (`/api/appeals`) — `POST /`, `GET /admin` (moderator/admin), `PUT /admin/:id/resolve` (moderator/admin)
+- **Notifications** (`/api/notifications`) — `GET /`, `PUT /read-all`, `PUT /:id/read`
+- **Ads** (`/api/ads`) — `GET /`, `POST /:id/click`; advertiser: `GET /mine`, `POST /mine`, `PUT /mine/:id`, `PUT /mine/:id/pause`, `DELETE /mine/:id`; admin: `GET /admin`, `POST /admin`, `PUT /admin/:id`, `DELETE /admin/:id`
+- **Support** (`/api/support`) — `POST /`, `GET /mine`, `PUT /mine/:id/reopen`; support staff: `GET /admin`, `PUT /admin/:id/respond`, `PUT /admin/:id/resolve`
+- **Feedback** (`/api/feedback`) — `POST /`, `GET /admin` (admin)
+- **Uploads** (`/api/uploads`) — `POST /` (image), `POST /video`
