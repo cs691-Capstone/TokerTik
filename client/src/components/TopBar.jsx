@@ -47,7 +47,7 @@ export default function TopBar({ user, view, onView, query, onQueryChange, onSha
           <button className={view === "hashtags" ? "nav-active" : ""} onClick={() => onView("hashtags")}>Hashtags</button>
           <button onClick={() => onInfo("ranking")}>Ranking</button>
           <button onClick={() => onInfo("about")}>About</button>
-          {(["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation") && (
+          {(["admin", "moderator"].includes(user?.role) || ["trust_safety_moderation", "customer_support"].includes(user?.accountType)) && (
             <button className={view === "admin" ? "nav-active" : ""} onClick={() => onView("admin")}>Admin</button>
           )}
         </nav>
