@@ -190,7 +190,7 @@ function App() {
       .catch(() => setAds([]));
   }, [view, user?.isPremium]);
 
-  const showAdmin = view === "admin" && (["admin", "moderator"].includes(user?.role) || user?.accountType === "trust_safety_moderation");
+  const showAdmin = view === "admin" && (["admin", "moderator"].includes(user?.role) || ["trust_safety_moderation", "customer_support"].includes(user?.accountType));
   const sidebarAds = ads.filter((ad) => ad.placement === "sidebar");
   const feedAd = ads.find((ad) => ad.placement === "feed");
 
